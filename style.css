@@ -1,7 +1,7 @@
 @font-face{font-family:'Lilita One';src:url('fonts/LilitaOne-Regular.ttf') format('truetype');font-display:swap}
 :root{--bg:#f6f1e7;--card:#fffdf8;--card2:#efe6d6;--fg:#2b261f;--mut:#6f675c;--acc:#3d7ea6;--ok:#2f9e68;--bad:#d4534a;--warn:#c98a12;--r:18px}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-text-size-adjust:100%}
-body{min-height:100vh;background-color:#0c122a;background-image:url('bg-lake.jpg?v=31');image-rendering:pixelated;background-size:cover;background-position:center top;background-attachment:fixed;background-repeat:no-repeat;color:#eef3ff}
+body{min-height:100vh;background-color:#0c122a;background-image:url('bg-lake.jpg?v=32');image-rendering:pixelated;background-size:cover;background-position:center top;background-attachment:fixed;background-repeat:no-repeat;color:#eef3ff}
 main > h2, main > h3, main > .q, main > p, main > .mut, main > details > summary, .busy, .busy .mut, .score{color:#12324f;text-shadow:0 1px 0 #ffffffcc,0 0 6px #ffffffaa}
 main > details > summary{color:#12324f}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#0b1533ee;border-bottom:3px solid #2f55d4;backdrop-filter:blur(8px);color:#eef3ff}
@@ -115,23 +115,23 @@ header.home::after{content:"";position:absolute;left:50%;bottom:6px;width:168px;
 .karaoke-open.gifbtn{margin-top:8px;width:100%}
 
 header.home{background:transparent;border-bottom:0;backdrop-filter:none}
-header.home h1{font-family:inherit;width:min(96vw,620px);height:118px;padding:0;background:url('title-music.gif?v=31') center/contain no-repeat;color:transparent;-webkit-text-fill-color:transparent;filter:none;letter-spacing:0;image-rendering:pixelated}
+header.home h1{font-family:inherit;width:min(96vw,620px);height:118px;padding:0;background:url('title-music.gif?v=32') center/contain no-repeat;color:transparent;-webkit-text-fill-color:transparent;filter:none;letter-spacing:0;image-rendering:pixelated}
 header.home h1::before,header.home h1::after{content:none}
 header.home::after{display:none}
 main > h2{font-weight:700}
 
 a.sheet{color:#2b261f;text-decoration:none}
 @media (min-width: 760px){
-  body{background-image:url('bg-lake-wide.jpg?v=31');background-size:cover;background-position:center center}
+  body{background-image:url('bg-lake-wide.jpg?v=32');background-size:cover;background-position:center center}
 }
 .lake-glimmer{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 main{position:relative;z-index:1}
-.lake-glimmer i{position:absolute;width:10px;height:4px;background:#fff;opacity:0;border-radius:1px;box-shadow:6px 0 0 #dff6ff;animation:lakeGlimmer 3.6s ease-in-out infinite;image-rendering:pixelated}
+.lake-glimmer i{position:absolute;width:5px;height:5px;background:#fff;opacity:0;border-radius:0;box-shadow:6px 0 0 #fff,-6px 0 0 #fff,0 6px 0 #fff,0 -6px 0 #fff;animation:lakeGlimmer 2.8s ease-in-out infinite;image-rendering:pixelated}
 .lake-glimmer i:nth-child(1){left:16%;top:54%;animation-delay:0s}
 .lake-glimmer i:nth-child(2){left:38%;top:60%;animation-delay:.8s}
 .lake-glimmer i:nth-child(3){left:68%;top:55%;animation-delay:1.5s}
 .lake-glimmer i:nth-child(4){left:24%;top:66%;animation-delay:2.1s}
 .lake-glimmer i:nth-child(5){left:55%;top:64%;animation-delay:2.8s}
 .lake-glimmer i:nth-child(6){left:82%;top:58%;animation-delay:1.1s}
-@keyframes lakeGlimmer{0%,100%{opacity:0}45%{opacity:.15}55%{opacity:.75}70%{opacity:.1}}
+@keyframes lakeGlimmer{0%,100%{opacity:0}42%{opacity:0}52%{opacity:.95}64%{opacity:.25}74%{opacity:.8}86%{opacity:0}}
 @media (prefers-reduced-motion: reduce){.lake-glimmer i{animation:none;opacity:.25}}
