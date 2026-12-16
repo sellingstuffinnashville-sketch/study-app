@@ -61,10 +61,16 @@ $('#back').onclick = back;
 function home() { stack.length = 0; go(renderHome, 'Study App'); }
 
 // ---------- home ----------
+function sheetIcon(s) {
+  if (s.thumb) return '<img alt="" src="' + esc(s.thumb) + '">';
+  if (s.id === 'chapter-7-confederation-and-constitution') return '<img alt="" src="icons/history.svg">';
+  if (s.id === 'literature-unit-4-study-guide') return '<img alt="" src="icons/literature.svg">';
+  return '<div class="ph">📄</div>';
+}
 async function renderHome() {
   const sheets = await allSheets();
   main.innerHTML = '<h2>My study sheets</h2>' +
-    (sheets.length ? sheets.map(s => '<div class="sheet" data-id="' + esc(s.id) + '">' + (s.thumb ? '<img alt="" src="' + esc(s.thumb) + '">' : '<div class="ph">📄</div>') +
+    (sheets.length ? sheets.map(s => '<div class="sheet" data-id="' + esc(s.id) + '">' + sheetIcon(s) +
       '<div><b>' + esc(s.label || 'Untitled sheet') + '</b><span>' + (s.facts || []).length + ' facts' + (s.source === 'bundled' ? ' · added from chat' : '') + '</span></div></div>').join('')
       : '<div class="card mut">No sheets yet.</div>');
   main.querySelectorAll('.sheet').forEach(el => el.onclick = () => openSheet(el.dataset.id));
@@ -177,7 +183,7 @@ function renderSheet(sh) {
 }
 function startMode(sh, mode) {
   const title = MODES.find(m => m[0] === mode)[2];
-  if (mode === 'flash') return go(() => renderFlash(sh), title);
+  if (mode === 'flash') return go(() => renderFlashPick(sh), title);
   if (mode === 'match' && (sh.facts || []).length < 2) return toast('Matching needs at least 2 facts');
   if (mode === 'mixed') return go(() => renderMixedPick(sh), title);
   const qs = window.Gen.build(sh, mode, 10);
@@ -204,15 +210,33 @@ function renderMixedPick(sh) {
 }
 
 // ---------- flashcards ----------
-function renderFlash(sh) {
-  const all = (sh.facts || []).slice();
+function renderFlashPick(sh) {
+  const total = (sh.facts || []).length;
+  const sizes = [10, 20, 30].filter(n => n < total);
+  main.innerHTML = '<h2>Flashcards</h2><p class="mut">How many cards at a time?</p>' +
+    sizes.map(n => '<button class="btn" data-n="' + n + '">' + n + ' cards</button>').join('') +
+    '<button class="btn sec" data-n="all">All cards</button>';
+  main.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
+    const n = b.dataset.n === 'all' ? total : +b.dataset.n;
+    go(() => renderFlash(sh, n), 'Flashcards');
+  });
+}
+function renderFlash(sh, count) {
+  const pool = (sh.facts || []).slice();
+  const size = Math.min(count || pool.length, pool.length);
+  let all = window.Gen.shuffle(pool.slice()).slice(0, size);
   let deck = window.Gen.shuffle(all.slice());
   const resetDeck = () => { deck = window.Gen.shuffle(all.slice()); draw(); };
+  const anotherSet = () => { all = window.Gen.shuffle(pool.slice()).slice(0, size); deck = window.Gen.shuffle(all.slice()); draw(); };
   const topBar = () => '<div class="flash-top"><p class="mut">' + deck.length + ' left</p><button class="btn small sec" id="b-reset">Reset deck</button></div>';
   const draw = () => {
     if (!deck.length) {
-      main.innerHTML = topBar() + '<div class="score">Done!</div><p class="mut" style="text-align:center">You got them all.</p>';
+      main.innerHTML = topBar() + '<div class="score">Done!</div><p class="mut" style="text-align:center">You got them all.</p>' +
+        (size < pool.length ? '<button class="btn" id="b-nextset">Another set</button>' : '') +
+        '<button class="btn sec" id="b-change">Change amount</button>';
       $('#b-reset').onclick = resetDeck;
+      const next = $('#b-nextset'); if (next) next.onclick = anotherSet;
+      $('#b-change').onclick = () => go(() => renderFlashPick(sh), 'Flashcards');
       return;
     }
     const c = deck[0];
@@ -386,7 +410,8 @@ function stopKaraoke() {
 const KARAOKE_SONGS = [
   { id: 'constitutions-song', sheet: 'chapter-7-confederation-and-constitution', title: "The Constitution's Song", note: 'History Chapter 7 Study Guide · Pirate shanty', audio: 'songs/constitutions-song.mp3', lyrics: 'songs/constitutions-song.json', duration: 104 },
   { id: 'two-houses-one-voice', sheet: 'chapter-7-confederation-and-constitution', title: 'Two Houses, One Voice', note: 'History Chapter 7 Study Guide · K-pop version', audio: 'songs/two-houses-one-voice.mp3', lyrics: 'songs/two-houses-one-voice.json', duration: 200 },
-  { id: 'walk-in-the-spirit', sheet: 'literature-unit-4-study-guide', title: 'Walk in the Spirit', note: 'Literature Unit 4 Study Guide · Female folk', audio: 'songs/walk-in-the-spirit.mp3', lyrics: 'songs/walk-in-the-spirit.json', duration: 123 }
+  { id: 'walk-in-the-spirit', sheet: 'literature-unit-4-study-guide', title: 'Walk in the Spirit', note: 'Literature Unit 4 Study Guide · Female folk', audio: 'songs/walk-in-the-spirit.mp3', lyrics: 'songs/walk-in-the-spirit.json', duration: 123 },
+  { id: 'freedom-songs', sheet: 'literature-unit-4-study-guide', title: 'Freedom Songs', note: 'Literature Unit 4 Study Guide · Male country', audio: 'songs/freedom-songs.mp3', lyrics: 'songs/freedom-songs.json', duration: 125 }
 ];
 let karaokeSheet = 'chapter-7-confederation-and-constitution';
 function songsForSheet() {
