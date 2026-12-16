@@ -1,0 +1,116 @@
+// Turns study sheet text into facts (term + meaning) and builds questions from them. This is a simple rule based
+// generator: it works best when the sheet has lines like "Term - meaning" or "Term: meaning".
+(function () {
+  'use strict';
+  const SEP = /\s+[-\u2013\u2014=]+\s+|\s*[:\u2192]\s+|\s*=\s*|\s+-\s*/;
+  const BULLET = /^\s*(?:[\u2022\u25cf\u25aa\u25e6*\u00b7>-]+|\(?\d{1,3}[.)]|\(?[a-zA-Z][.)])\s+/;
+  function cleanTerm(s) { return s.replace(BULLET, '').replace(/^[\s"'\u201c]+|[\s"'\u201d.,;]+$/g, '').trim(); }
+  function cleanDef(s) { return s.replace(/^[\s"'\u201c]+|[\s"'\u201d]+$/g, '').replace(/\s+/g, ' ').trim(); }
+  function parseFacts(text) {
+    const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const facts = []; let last = null; let q = null;
+    for (const raw of lines) {
+      let m;
+      if ((m = raw.match(/^\s*(?:Q|Question)\s*[:.)-]\s*(.+)$/i))) { q = m[1].trim(); last = null; continue; }
+      if (q && (m = raw.match(/^\s*(?:A|Answer)\s*[:.)-]\s*(.+)$/i))) { facts.push({ term: cleanDef(m[1]), def: cleanDef(q), qa: true }); q = null; last = null; continue; }
+      const line = raw.replace(BULLET, '');
+      const sm = line.match(SEP);
+      if (sm && sm.index > 0) {
+        const term = cleanTerm(line.slice(0, sm.index)), def = cleanDef(line.slice(sm.index + sm[0].length));
+        if (term.length >= 1 && term.length <= 70 && term.split(' ').length <= 9 && def.length >= 3) {
+          last = { term, def }; facts.push(last); continue;
+        }
+      }
+      // "X was the ..." / "X is a ..." style sentence
+      if ((m = line.match(/^([A-Z0-9][^.,;]{1,60}?)\s+(was|were|is|are|means|refers to)\s+(.{6,})$/))) {
+        const term = cleanTerm(m[1]);
+        if (term.split(' ').length <= 6) { last = { term, def: cleanDef(m[2] + ' ' + m[3]) }; facts.push(last); continue; }
+      }
+      // continuation of the previous meaning
+      if (last && /^[a-z(,]/.test(line)) { last.def = cleanDef(last.def + ' ' + line); continue; }
+      last = null;
+    }
+    // drop duplicates
+    const seen = new Set();
+    return facts.filter(f => { const k = f.term.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
+      .map(f => ({ term: f.term, def: f.def.replace(/[.;]+$/, '') }));
+  }
+  function guessLabel(lines) {
+    const good = lines.map(l => String(l.text != null ? l.text : l).trim())
+      .filter(t => (t.match(/[A-Za-z]/g) || []).length >= 3 && t.length <= 70);
+    const top = good.slice(0, 4);
+    const pref = top.find(t => /(study guide|review|chapter|unit|lesson|quiz|test|exam|notes|vocab|history|war|revolution|era|age|empire|civiliz)/i.test(t));
+    let label = pref || top.find(t => !SEP.test(t)) || top[0] || '';
+    label = label.replace(BULLET, '').replace(/[:\-\u2013\u2014]+$/, '').trim();
+    return label.length > 60 ? label.slice(0, 60).trim() : label;
+  }
+  // ---------- question building ----------
+  const rnd = n => Math.floor(Math.random() * n);
+  function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  const isYear = s => /^\s*(c\.\s*)?\d{3,4}(\s*(bc|bce|ad|ce))?\s*$/i.test(s);
+  const isName = s => { const w = s.trim().split(/\s+/); return w.length <= 4 && w.every(x => /^[A-Z][a-zA-Z.'-]*$/.test(x) || /^(of|the|de|van|von)$/.test(x)); };
+  const kind = s => isYear(s) ? 'year' : isName(s) ? 'name' : s.split(' ').length > 6 ? 'long' : 'short';
+  const NAMES = ['George Washington', 'Thomas Jefferson', 'Abraham Lincoln', 'Benjamin Franklin', 'John Adams', 'Andrew Jackson', 'Theodore Roosevelt', 'Ulysses S. Grant', 'Robert E. Lee', 'Alexander Hamilton', 'James Madison', 'Frederick Douglass', 'Harriet Tubman', 'Napoleon Bonaparte', 'Queen Elizabeth I', 'King George III', 'Julius Caesar', 'Martin Luther King Jr.', 'Franklin D. Roosevelt', 'Woodrow Wilson'];
+  const SHORT = ['The Bill of Rights', 'The Magna Carta', 'The Louisiana Purchase', 'The Emancipation Proclamation', 'Manifest Destiny', 'The Industrial Revolution', 'The Monroe Doctrine', 'The Articles of Confederation', 'The Great Depression', 'The Treaty of Paris', 'Reconstruction', 'The Boston Tea Party', 'The Constitution', 'Federalism', 'Imperialism'];
+  const same = (a, b) => window.Fuzzy.norm(a) === window.Fuzzy.norm(b);
+  function distractors(answer, pool) {
+    const k = kind(answer);
+    const others = shuffle(pool.filter(p => p && !same(p, answer)));
+    const sameKind = others.filter(p => kind(p) === k);
+    const out = [];
+    for (const p of sameKind.concat(others)) { if (out.length >= 3) break; if (!out.some(o => same(o, p))) out.push(p); }
+    if (out.length < 3 && k === 'year') {
+      const y = parseInt(answer.match(/\d{3,4}/)[0], 10);
+      for (const d of shuffle([-12, -7, -4, -2, 3, 5, 9, 14])) { if (out.length >= 3) break; const c = answer.replace(/\d{3,4}/, String(y + d)); if (!out.includes(c)) out.push(c); }
+    }
+    const fill = k === 'name' ? NAMES : SHORT;
+    for (const p of shuffle(fill)) { if (out.length >= 3) break; if (!same(p, answer) && !out.some(o => same(o, p))) out.push(p); }
+    return out.slice(0, 3);
+  }
+  function mc(f, facts, sheet) {
+    // Usually: show the meaning, pick the term. For short meanings sometimes reverse it.
+    const shortDefs = facts.filter(x => x.def.split(' ').length <= 10);
+    if (!f.qa && f.def.split(' ').length <= 10 && shortDefs.length >= 4 && Math.random() < 0.35) {
+      const wrong = distractors(f.def, shortDefs.map(x => x.def));
+      return { type: 'mc', q: 'What is ' + f.term + '?', answer: f.def, options: shuffle([f.def].concat(wrong)) };
+    }
+    const wrong = distractors(f.term, facts.map(x => x.term));
+    return { type: 'mc', q: f.qa ? f.def : 'Which one matches this? ' + f.def, answer: f.term, options: shuffle([f.term].concat(wrong)) };
+  }
+  function tf(f, facts) {
+    const others = facts.filter(x => x !== f);
+    if (others.length && Math.random() < 0.5) {
+      const k = kind(f.term);
+      const pick = shuffle(others.filter(x => kind(x.term) === k)).concat(shuffle(others))[0];
+      return { type: 'tf', term: f.term, statement: pick.def, answer: false, correct: f.def };
+    }
+    return { type: 'tf', term: f.term, statement: f.def, answer: true, correct: f.def };
+  }
+  function fill(f) {
+    if (!f.qa && f.def.split(' ').length <= 6 && f.term.split(' ').length > 1 && Math.random() < 0.3)
+      return { type: 'fill', q: 'What is ' + f.term + '?', answer: f.def };
+    return { type: 'fill', q: f.qa ? f.def : f.def, hint: f.qa ? '' : 'Type the term that matches.', answer: f.term };
+  }
+  function matchRound(facts, n) { return { type: 'match', pairs: shuffle(facts).slice(0, Math.min(n || 5, facts.length)) }; }
+  function custom(sheet) {
+    return (sheet.questions || []).filter(q => q && q.q && q.a).map(q => ({ type: 'mc', q: q.q, answer: q.a,
+      options: shuffle([q.a].concat((q.wrong && q.wrong.length >= 3 ? q.wrong.slice(0, 3) : distractors(q.a, (sheet.facts || []).map(x => x.term))))) }));
+  }
+  function build(sheet, mode, count) {
+    const facts = (sheet.facts || []).filter(f => f.term && f.def);
+    const n = count || 10;
+    if (mode === 'mc') return shuffle(custom(sheet).concat(shuffle(facts).map(f => mc(f, facts, sheet)))).slice(0, Math.max(n, 0) || 999);
+    if (mode === 'tf') return shuffle(facts).slice(0, n).map(f => tf(f, facts));
+    if (mode === 'fill') return shuffle(facts).slice(0, n).map(fill);
+    if (mode === 'match') { const out = []; const s = shuffle(facts); for (let i = 0; i < s.length; i += 5) { const g = s.slice(i, i + 5); if (g.length >= 2) out.push({ type: 'match', pairs: g }); } return out.slice(0, 3); }
+    if (mode === 'mixed') {
+      const s = shuffle(facts), out = [];
+      const types = ['mc', 'tf', 'fill', 'mc', 'fill', 'tf'];
+      s.slice(0, Math.min(n - 1, s.length)).forEach((f, i) => { const t = types[i % types.length]; out.push(t === 'mc' ? mc(f, facts) : t === 'tf' ? tf(f, facts) : fill(f)); });
+      if (facts.length >= 3) out.splice(Math.min(3, out.length), 0, matchRound(facts, 4));
+      return out;
+    }
+    return [];
+  }
+  window.Gen = { parseFacts, guessLabel, build, shuffle, distractors, kind };
+})();

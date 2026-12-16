@@ -1,0 +1,307 @@
+// Study App. Phone web app on GitHub Pages. Study sheets (photos or PDF scans) are read on the phone, checked by the
+// user, turned into facts and studied six ways. Data lives in IndexedDB on the phone; optional Drive sync in sync.js.
+'use strict';
+const $ = s => document.querySelector(s);
+const main = $('#main');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const uid = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2200); }
+
+// ---------- IndexedDB (same pattern as Pull List) ----------
+let dbp;
+function db() {
+  return dbp ||= new Promise((ok, bad) => {
+    const r = indexedDB.open('study-app', 1);
+    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('sheets', { keyPath: 'id' }); d.createObjectStore('kv'); };
+    r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error);
+  });
+}
+async function tx(store, mode, fn) {
+  const d = await db();
+  return new Promise((ok, bad) => { const t = d.transaction(store, mode), s = t.objectStore(store); let out;
+    Promise.resolve(fn(s)).then(v => out = v); t.oncomplete = () => ok(out); t.onerror = () => bad(t.error); });
+}
+const req = r => new Promise((ok, bad) => { r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); });
+const allLocal = () => tx('sheets', 'readonly', s => req(s.getAll()));
+const putLocal = sh => tx('sheets', 'readwrite', s => s.put(sh));
+
+// Sheets bundled in the repo (sheets/index.json). They can be added from chat later without the phone.
+let bundled = [];
+async function loadBundled() {
+  try {
+    const r = await fetch('sheets/index.json', { cache: 'no-cache' }); const j = await r.json();
+    const got = await Promise.all((j.sheets || []).map(f => fetch('sheets/' + f, { cache: 'no-cache' }).then(r => r.json()).catch(() => null)));
+    bundled = got.filter(Boolean).map(s => Object.assign({ source: 'bundled', updated: 0 }, s));
+  } catch (e) { bundled = []; }
+}
+async function allSheets() {
+  const local = await allLocal(); const ids = new Set(local.map(s => s.id));
+  return local.concat(bundled.filter(b => !ids.has(b.id))).filter(s => !s.deleted).sort((a, b) => (b.updated || 0) - (a.updated || 0));
+}
+async function getSheet(id) { return (await allLocal()).find(s => s.id === id) || bundled.find(s => s.id === id); }
+async function saveSheet(sh) { sh.updated = Date.now(); await putLocal(sh); pushSync(sh); }
+
+// ---------- optional Drive sync ----------
+function setNet(t) { $('#net').textContent = t; }
+async function pushSync(sh) {
+  if (!window.Sync.enabled()) return;
+  try { setNet('Syncing'); await window.Sync.put(sh); setNet('Synced'); } catch (e) { setNet('Saved on phone'); }
+}
+async function pullSync() {
+  if (!window.Sync.enabled()) { setNet(''); return; }
+  try {
+    setNet('Syncing');
+    const { sheets } = await window.Sync.list(); const local = await allLocal(); const byId = new Map(local.map(s => [s.id, s]));
+    for (const r of sheets) { const l = byId.get(r.id); if (!l || (r.updated || 0) > (l.updated || 0)) { const { sheet } = await window.Sync.get(r.id); if (sheet) await putLocal(sheet); } }
+    const remote = new Map(sheets.map(r => [r.id, r]));
+    for (const l of local) { const r = remote.get(l.id); if (!r || (l.updated || 0) > (r.updated || 0)) await window.Sync.put(l); }
+    setNet('Synced');
+  } catch (e) { setNet('Offline'); }
+}
+
+// ---------- navigation ----------
+const stack = [];
+function go(fn, title) { stack.push({ fn, title }); history.pushState({ n: stack.length }, ''); show(); }
+function show() { const top = stack[stack.length - 1]; $('#title').textContent = top.title || 'Study App'; $('#back').hidden = stack.length < 2; window.scrollTo(0, 0); top.fn(); }
+function back() { if (stack.length > 1) history.back(); }
+window.addEventListener('popstate', () => { if (stack.length > 1) { stack.pop(); show(); } else history.pushState({ n: 1 }, ''); });
+$('#back').onclick = back;
+function home() { stack.length = 0; go(renderHome, 'Study App'); }
+
+// ---------- home ----------
+async function renderHome() {
+  const sheets = await allSheets();
+  main.innerHTML = '<div class="row"><button class="btn" id="b-cam">📷 Take a picture</button><button class="btn sec" id="b-up">⬆ Upload photo or PDF</button></div>' +
+    '<p class="mut">Photos (JPEG PNG HEIC) and PDF scans work. You can pick more than one page.</p>' +
+    '<h2>My study sheets</h2>' +
+    (sheets.length ? sheets.map(s => '<div class="sheet" data-id="' + esc(s.id) + '">' + (s.thumb ? '<img alt="" src="' + esc(s.thumb) + '">' : '<div class="ph">📄</div>') +
+      '<div><b>' + esc(s.label || 'Untitled sheet') + '</b><span>' + (s.facts || []).length + ' facts' + (s.source === 'bundled' ? ' · added from chat' : '') + '</span></div></div>').join('')
+      : '<div class="card mut">No sheets yet. Take a picture of a study sheet to start.</div>') +
+    '<details><summary>Backup and sync</summary><div class="card"><p class="mut">' + (window.Sync.enabled() ? 'Google Drive sync is on.' : 'Sheets are saved on this phone. Google Drive sync is not set up yet.') + '</p>' +
+    '<button class="btn small sec" id="b-bak">Save a backup file</button><button class="btn small sec" id="b-res">Restore a backup</button></div></details>';
+  $('#b-cam').onclick = () => $('#cam').click();
+  $('#b-up').onclick = () => $('#pick').click();
+  $('#b-bak').onclick = backup;
+  $('#b-res').onclick = () => $('#restore').click();
+  main.querySelectorAll('.sheet').forEach(el => el.onclick = () => openSheet(el.dataset.id));
+}
+async function onFiles(list) {
+  const files = Array.from(list || []); if (!files.length) return;
+  go(() => { main.innerHTML = '<div class="busy"><div class="spin"></div><p id="step">Getting ready...</p><p class="mut">This happens on your phone. The first time it downloads the reader so it can take a minute.</p></div>'; }, 'Reading sheet');
+  try {
+    const r = await window.Reader.readFiles(files, t => { const el = $('#step'); if (el) el.textContent = t; });
+    const draft = { id: uid(), created: Date.now(), thumb: r.thumb, how: r.how, lines: r.lines, label: window.Gen.guessLabel(r.lines), source: files.some(f => /pdf/i.test(f.type) || /\.pdf$/i.test(f.name)) ? 'pdf' : 'photo' };
+    stack.pop(); go(() => renderReview(draft), 'Check the text');
+  } catch (e) {
+    main.innerHTML = '<div class="card"><p>Sorry, I could not read that file.</p><p class="mut">' + esc(e.message || e) + '</p></div><button class="btn sec" id="b-man">Type the sheet in myself</button>';
+    $('#b-man').onclick = () => { const d = { id: uid(), created: Date.now(), lines: [], label: '', source: 'typed' }; stack.pop(); go(() => renderReview(d), 'Check the text'); };
+  }
+}
+$('#pick').onchange = e => { onFiles(e.target.files); e.target.value = ''; };
+$('#cam').onchange = e => { onFiles(e.target.files); e.target.value = ''; };
+
+// ---------- review step: unsure text is shown first and must be confirmed before questions are made ----------
+function markUnsure(text, unsure) {
+  let h = esc(text);
+  for (const w of new Set(unsure || [])) { if (!w.trim()) continue; const e = esc(w).replace(/[.*+?^$()|[\]\\{}]/g, '\\$&'); h = h.replace(new RegExp('(^|\\s)(' + e + ')(?=\\s|$)'), '$1<mark>$2</mark>'); }
+  return h;
+}
+function renderReview(d) {
+  const lines = d.lines;
+  const unsureIdx = lines.map((l, i) => (l.unsure && l.unsure.length) ? i : -1).filter(i => i >= 0);
+  const okIdx = lines.map((l, i) => (l.unsure && l.unsure.length) ? -1 : i).filter(i => i >= 0);
+  const lineHtml = i => '<div class="line' + (lines[i].unsure && lines[i].unsure.length ? ' unsure' : '') + '">' +
+    (lines[i].unsure && lines[i].unsure.length ? '<div class="why">⚠ Not sure about: ' + markUnsure(lines[i].text, lines[i].unsure) + '</div>' : '') +
+    '<input type="text" data-i="' + i + '" value="' + esc(lines[i].text) + '" autocapitalize="sentences"></div>';
+  main.innerHTML =
+    '<h3>Sheet name</h3><input type="text" id="lbl" value="' + esc(d.label) + '" placeholder="Example: Chapter 5 American Revolution">' +
+    (d.how === 'pdf-text' ? '<p class="mut">Text came straight from the PDF so nothing needs a double-check.</p>' : '') +
+    (unsureIdx.length ? '<div class="card" style="border:1px solid var(--warn)"><b>⚠ Please double-check ' + unsureIdx.length + ' line' + (unsureIdx.length > 1 ? 's' : '') + '</b><p class="mut">I could not read the highlighted words clearly (handwriting is hard). Fix anything that is wrong. Questions are made only after you confirm.</p></div>' + unsureIdx.map(lineHtml).join('')
+      : (lines.length ? '<p class="mut">Everything was read clearly. Take a quick look anyway.</p>' : '<p class="mut">No text was found. Type the facts in below using lines like <b>Term - meaning</b>.</p>')) +
+    (okIdx.length ? '<details' + (unsureIdx.length ? '' : ' open') + '><summary>' + (unsureIdx.length ? 'Lines I read clearly (' + okIdx.length + ')' : 'All lines (' + okIdx.length + ')') + '</summary>' + okIdx.map(lineHtml).join('') + '</details>' : '') +
+    '<h3>Add more lines</h3><textarea id="extra" placeholder="Term - meaning&#10;Another term: its meaning"></textarea>' +
+    '<button class="btn ok" id="b-ok">' + (unsureIdx.length ? 'I checked it. Find the facts' : 'Looks right. Find the facts') + '</button>' +
+    (d.thumb ? '<details><summary>See the picture</summary><img alt="" src="' + esc(d.thumb) + '" style="width:100%;border-radius:10px"></details>' : '');
+  $('#b-ok').onclick = () => {
+    main.querySelectorAll('input[data-i]').forEach(inp => { const i = +inp.dataset.i; const v = inp.value.trim(); if (v !== lines[i].text) lines[i].text = v; lines[i].unsure = []; lines[i].checked = true; });
+    const extra = $('#extra').value.split(/\n/).map(t => t.trim()).filter(Boolean).map(t => ({ text: t, conf: 100, unsure: [], checked: true }));
+    d.lines = lines.filter(l => l.text).concat(extra);
+    d.label = $('#lbl').value.trim() || window.Gen.guessLabel(d.lines) || 'Study sheet';
+    d.text = d.lines.map(l => l.text).join('\n');
+    d.facts = window.Gen.parseFacts(d.text);
+    go(() => renderFacts(d, true), 'Check the facts');
+  };
+}
+
+// ---------- facts editor (used after review and for editing later) ----------
+function renderFacts(d, isNew) {
+  const facts = d.facts || (d.facts = []);
+  const draw = () => {
+    main.innerHTML = '<h3>' + esc(d.label) + '</h3>' +
+      '<p class="mut">' + (facts.length ? 'I found ' + facts.length + ' fact' + (facts.length > 1 ? 's' : '') + '. Each one becomes questions. Fix or remove any that look wrong.' : 'I could not find facts in that text. Add them below. Each needs a term and its meaning.') + '</p>' +
+      facts.map((f, i) => '<div class="fact"><button class="x" data-del="' + i + '">Remove</button><input type="text" data-t="' + i + '" value="' + esc(f.term) + '" placeholder="Term or name"><input type="text" data-d="' + i + '" value="' + esc(f.def) + '" placeholder="Meaning or answer"></div>').join('') +
+      '<button class="btn sec" id="b-add">+ Add a fact</button>' +
+      (facts.length < 4 ? '<p class="mut">Tip: 4 or more facts make better multiple choice and matching.</p>' : '') +
+      '<button class="btn ok" id="b-save">' + (isNew ? 'Save and make questions' : 'Save changes') + '</button>' +
+      (isNew ? '' : '<details><summary>More</summary><button class="btn small sec" id="b-imp">Add my own multiple choice questions</button><button class="btn small bad" id="b-delsheet">Delete this sheet</button></details>');
+    const sync = () => { main.querySelectorAll('[data-t]').forEach(i => facts[+i.dataset.t].term = i.value.trim()); main.querySelectorAll('[data-d]').forEach(i => facts[+i.dataset.d].def = i.value.trim()); };
+    main.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { sync(); facts.splice(+b.dataset.del, 1); draw(); });
+    $('#b-add').onclick = () => { sync(); facts.push({ term: '', def: '' }); draw(); const ins = main.querySelectorAll('[data-t]'); ins[ins.length - 1].focus(); };
+    $('#b-save').onclick = async () => {
+      sync(); d.facts = facts.filter(f => f.term && f.def);
+      const sh = { id: d.id, label: d.label, created: d.created || Date.now(), thumb: d.thumb || '', text: d.text || '', lines: (d.lines || []).map(l => ({ text: l.text, conf: l.conf })), facts: d.facts, questions: d.questions || [], source: d.source === 'bundled' ? 'bundled-edited' : (d.source || 'photo') };
+      await saveSheet(sh); toast('Saved'); home(); openSheet(sh.id);
+    };
+    if (!isNew) {
+      $('#b-delsheet').onclick = async () => { if (!confirm('Delete "' + d.label + '"?')) return; d.deleted = true; await saveSheet(Object.assign({}, d, { deleted: true })); home(); };
+      $('#b-imp').onclick = () => renderImport(d);
+    }
+  };
+  draw();
+}
+function renderImport(d) {
+  main.innerHTML = '<h3>Add multiple choice questions</h3><p class="mut">One per line: question | right answer | wrong 1 | wrong 2 | wrong 3. Wrong answers are optional.</p>' +
+    '<textarea id="qs" style="min-height:180px">' + esc((d.questions || []).map(q => [q.q, q.a].concat(q.wrong || []).join(' | ')).join('\n')) + '</textarea><button class="btn ok" id="b-qs">Save questions</button>';
+  $('#b-qs').onclick = async () => {
+    d.questions = $('#qs').value.split(/\n/).map(l => l.split('|').map(x => x.trim())).filter(p => p[0] && p[1]).map(p => ({ q: p[0], a: p[1], wrong: p.slice(2).filter(Boolean) }));
+    await saveSheet(Object.assign({}, d, { source: d.source === 'bundled' ? 'bundled-edited' : d.source })); toast('Saved'); renderFacts(d, false);
+  };
+}
+
+// ---------- sheet screen: pick a study mode ----------
+const MODES = [
+  ['mc', '🔘', 'Multiple choice', 'Pick the right answer'],
+  ['flash', '🃏', 'Flashcards', 'Tap to flip'],
+  ['tf', '✅', 'True or false', 'Is it right?'],
+  ['fill', '⌨️', 'Fill in the blank', 'Type the answer'],
+  ['match', '🔗', 'Matching', 'Pair them up'],
+  ['mixed', '🎲', 'Mixed quiz', 'A little of each']
+];
+async function openSheet(id) {
+  const sh = await getSheet(id); if (!sh) return home();
+  go(() => renderSheet(sh), sh.label || 'Study sheet');
+}
+function renderSheet(sh) {
+  const n = (sh.facts || []).length + (sh.questions || []).length;
+  main.innerHTML = (sh.thumb ? '<img alt="" src="' + esc(sh.thumb) + '" style="width:100%;max-height:160px;object-fit:cover;border-radius:12px">' : '') +
+    '<p class="mut">' + (sh.facts || []).length + ' facts' + ((sh.questions || []).length ? ' and ' + sh.questions.length + ' extra questions' : '') + '</p>' +
+    (n ? '<div class="modes">' + MODES.map(m => '<button class="mode" data-m="' + m[0] + '"><i>' + m[1] + '</i>' + m[2] + '<small>' + m[3] + '</small></button>').join('') + '</div>'
+      : '<div class="card">This sheet has no facts yet. Add some to study it.</div>') +
+    '<div class="row" style="margin-top:14px"><button class="btn sec" id="b-edit">Edit facts</button>' + (sh.text ? '<button class="btn sec" id="b-text">Re-check text</button>' : '') + '</div>';
+  main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => startMode(sh, b.dataset.m));
+  $('#b-edit').onclick = () => go(() => renderFacts(Object.assign({}, sh, { facts: (sh.facts || []).map(f => Object.assign({}, f)) }), false), 'Edit facts');
+  const t = $('#b-text'); if (t) t.onclick = () => go(() => renderReview(Object.assign({}, sh, { lines: (sh.lines && sh.lines.length ? sh.lines : sh.text.split('\n').map(x => ({ text: x }))).map(l => ({ text: l.text, conf: l.conf, unsure: [] })) })), 'Check the text');
+}
+function startMode(sh, mode) {
+  const title = MODES.find(m => m[0] === mode)[2];
+  if (mode === 'flash') return go(() => renderFlash(sh), title);
+  if (mode === 'match' && (sh.facts || []).length < 2) return toast('Matching needs at least 2 facts');
+  const qs = window.Gen.build(sh, mode, 10);
+  if (!qs.length) return toast('Not enough facts for this yet');
+  go(() => runQuiz(sh, qs, mode), title);
+}
+
+// ---------- flashcards ----------
+function renderFlash(sh) {
+  let cards = window.Gen.shuffle(sh.facts || []), i = 0, again = [];
+  const draw = () => {
+    if (i >= cards.length) {
+      main.innerHTML = '<div class="score">Done!</div><p style="text-align:center" class="mut">' + (again.length ? again.length + ' card' + (again.length > 1 ? 's' : '') + ' to practice again' : 'You knew them all') + '</p>' +
+        (again.length ? '<button class="btn" id="b-ag">Practice those again</button>' : '') + '<button class="btn sec" id="b-all">Start over</button>';
+      const a = $('#b-ag'); if (a) a.onclick = () => { cards = window.Gen.shuffle(again); again = []; i = 0; draw(); };
+      $('#b-all').onclick = () => { cards = window.Gen.shuffle(sh.facts); again = []; i = 0; draw(); };
+      return;
+    }
+    const c = cards[i];
+    main.innerHTML = '<div class="prog"><div style="width:' + (i / cards.length * 100) + '%"></div></div><p class="mut">Card ' + (i + 1) + ' of ' + cards.length + '</p>' +
+      '<div class="flash" id="fc"><div class="in"><div class="f">' + esc(c.term) + '</div><div class="b">' + esc(c.def) + '</div></div></div><p class="mut" style="text-align:center">Tap the card to flip it</p>' +
+      '<div class="row"><button class="btn bad" id="b-no">Again</button><button class="btn ok" id="b-yes">Got it</button></div>';
+    $('#fc').onclick = () => $('#fc').classList.toggle('flip');
+    $('#b-no').onclick = () => { again.push(c); i++; draw(); };
+    $('#b-yes').onclick = () => { i++; draw(); };
+  };
+  draw();
+}
+
+// ---------- quiz runner (multiple choice / true or false / fill in the blank / matching / mixed) ----------
+function runQuiz(sh, qs, mode) {
+  let i = 0, right = 0; const missed = [];
+  const next = () => { i++; i < qs.length ? draw() : done(); };
+  const head = () => '<div class="prog"><div style="width:' + (i / qs.length * 100) + '%"></div></div><p class="mut">Question ' + (i + 1) + ' of ' + qs.length + '</p>';
+  const nextBtn = '<button class="btn" id="b-next">Next</button>';
+  function draw() {
+    const q = qs[i];
+    if (q.type === 'mc') {
+      main.innerHTML = head() + '<div class="q">' + esc(q.q) + '</div>' + q.options.map((o, k) => '<button class="opt" data-k="' + k + '">' + esc(o) + '</button>').join('') + '<div id="after"></div>';
+      main.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+        const pick = q.options[+b.dataset.k], ok = pick === q.answer;
+        main.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (q.options[+x.dataset.k] === q.answer) x.classList.add('right'); });
+        if (!ok) { b.classList.add('wrong'); missed.push(q); } else right++;
+        $('#after').innerHTML = nextBtn; $('#b-next').onclick = next;
+      });
+    } else if (q.type === 'tf') {
+      main.innerHTML = head() + '<div class="q">True or false?</div><div class="card"><b>' + esc(q.term) + '</b><p>' + esc(q.statement) + '</p></div>' +
+        '<div class="row"><button class="opt" data-v="1" style="text-align:center">True</button><button class="opt" data-v="0" style="text-align:center">False</button></div><div id="after"></div>';
+      main.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+        const ok = (b.dataset.v === '1') === q.answer;
+        main.querySelectorAll('.opt').forEach(x => { x.disabled = true; if ((x.dataset.v === '1') === q.answer) x.classList.add('right'); });
+        if (ok) right++; else { b.classList.add('wrong'); missed.push(q); }
+        $('#after').innerHTML = (q.answer ? '' : '<div class="fb bad">False. ' + esc(q.term) + ': ' + esc(q.correct) + '</div>') + nextBtn; $('#b-next').onclick = next;
+      });
+    } else if (q.type === 'fill') {
+      main.innerHTML = head() + '<div class="q">' + esc(q.q) + '</div>' + (q.hint ? '<p class="mut">' + esc(q.hint) + '</p>' : '') +
+        '<input type="text" id="ans" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Type your answer"><button class="btn" id="b-chk">Check</button><button class="btn sec small" id="b-skip">Show answer</button><div id="after"></div>';
+      const inp = $('#ans'); inp.focus();
+      const finish = r => {
+        inp.disabled = true; $('#b-chk').remove(); $('#b-skip').remove();
+        const fb = r.result === 'exact' ? '<div class="fb ok">✅ Correct!</div>'
+          : r.result === 'close' ? '<div class="fb close">✅ Correct! Watch the spelling: <b>' + esc(q.answer) + '</b></div>'
+          : '<div class="fb bad">❌ Not quite. The answer is <b>' + esc(q.answer) + '</b></div>';
+        if (r.result === 'wrong') missed.push(q); else right++;
+        $('#after').innerHTML = fb + nextBtn; $('#b-next').onclick = next; $('#b-next').focus();
+      };
+      $('#b-chk').onclick = () => { if (!inp.value.trim()) return inp.focus(); finish(window.Fuzzy.check(inp.value, q.answer)); };
+      inp.onkeydown = e => { if (e.key === 'Enter') $('#b-chk') && $('#b-chk').click(); };
+      $('#b-skip').onclick = () => finish({ result: 'wrong' });
+    } else if (q.type === 'match') {
+      const pairs = q.pairs, L = window.Gen.shuffle(pairs.map((p, k) => ({ k, t: p.term }))), R = window.Gen.shuffle(pairs.map((p, k) => ({ k, t: p.def })));
+      let sel = null, mistakes = 0, done = 0;
+      main.innerHTML = head() + '<div class="q">Match each term to its meaning</div><p class="mut">Tap a term then tap its meaning.</p><div class="match">' +
+        '<div>' + L.map(x => '<button data-l="' + x.k + '">' + esc(x.t) + '</button>').join('') + '</div><div>' + R.map(x => '<button data-r="' + x.k + '">' + esc(x.t) + '</button>').join('') + '</div></div><div id="after"></div>';
+      main.querySelectorAll('.match>div').forEach(col => col.style.display = 'grid');
+      main.querySelectorAll('.match>div').forEach(col => col.style.gap = '8px');
+      main.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { if (b.classList.contains('done')) return; main.querySelectorAll('[data-l]').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); sel = b; });
+      main.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
+        if (!sel || b.classList.contains('done')) return;
+        if (sel.dataset.l === b.dataset.r) { sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel = null; done++;
+          if (done === pairs.length) { const ok = mistakes === 0; if (ok) right++; else missed.push(q);
+            $('#after').innerHTML = '<div class="fb ' + (ok ? 'ok">✅ All matched!' : 'close">All matched with ' + mistakes + ' miss' + (mistakes > 1 ? 'es' : '')) + '</div>' + nextBtn; $('#b-next').onclick = next; }
+        } else { mistakes++; b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 500); }
+      });
+    }
+  }
+  function done() {
+    const pct = Math.round(right / qs.length * 100);
+    main.innerHTML = '<div class="score">' + right + ' / ' + qs.length + '</div><p style="text-align:center" class="mut">' + (pct >= 90 ? 'Awesome job!' : pct >= 70 ? 'Nice work!' : 'Keep practicing. You got this!') + '</p>' +
+      (missed.length ? '<h3>Review these</h3>' + missed.map(q => '<div class="card"><b>' + esc(q.type === 'tf' ? q.term : q.type === 'match' ? 'Matching round' : q.q) + '</b><p class="mut">' + esc(q.type === 'tf' ? q.correct : q.type === 'match' ? q.pairs.map(p => p.term + ' = ' + p.def).join(' · ') : q.answer) + '</p></div>').join('') : '') +
+      '<button class="btn" id="b-again">Try again</button><button class="btn sec" id="b-sheet">Back to sheet</button>';
+    $('#b-again').onclick = () => { qs = window.Gen.build(sh, mode, 10); i = 0; right = 0; missed.length = 0; draw(); };
+    $('#b-sheet').onclick = back;
+  }
+  draw();
+}
+
+// ---------- backup ----------
+async function backup() {
+  const data = JSON.stringify({ app: 'study-app', saved: Date.now(), sheets: await allLocal() });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = 'study-sheets-backup.json'; a.click();
+}
+$('#restore').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const j = JSON.parse(await f.text()); for (const s of (j.sheets || [])) if (s && s.id) await putLocal(s); toast('Restored ' + (j.sheets || []).length + ' sheets'); home(); }
+  catch (err) { toast('That file is not a Study App backup'); }
+};
+
+// ---------- start ----------
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+(async () => { history.replaceState({ n: 0 }, ''); await loadBundled(); home(); pullSync().then(() => { if (stack.length === 1) renderHome(); }); })();
