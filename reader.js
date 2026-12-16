@@ -13,11 +13,11 @@
   const MAX_PDF_PAGES = 6;
   const loaded = {};
   function load(src) {
-    return loaded[src] ||= new Promise((ok, bad) => {
+    return loaded[src] || (loaded[src] = new Promise((ok, bad) => {
       const s = document.createElement('script'); s.src = src; s.async = true;
       s.onload = ok; s.onerror = () => { delete loaded[src]; bad(new Error('Could not load a reader library. Check your connection.')); };
       document.head.append(s);
-    });
+    }));
   }
   const isPdf = f => /pdf/i.test(f.type) || /\.pdf$/i.test(f.name || '');
   const isHeic = f => /hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.name || '');

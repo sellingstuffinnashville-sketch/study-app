@@ -3,18 +3,18 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const main = $('#main');
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const uid = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2200); }
 
 // ---------- IndexedDB (same pattern as Pull List) ----------
 let dbp;
 function db() {
-  return dbp ||= new Promise((ok, bad) => {
+  return dbp || (dbp = new Promise((ok, bad) => {
     const r = indexedDB.open('study-app', 1);
     r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('sheets', { keyPath: 'id' }); d.createObjectStore('kv'); };
     r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error);
-  });
+  }));
 }
 async function tx(store, mode, fn) {
   const d = await db();
@@ -53,12 +53,12 @@ async function saveSheet(sh) { sh.updated = Date.now(); await putLocal(sh); }
 
 // ---------- navigation ----------
 const stack = [];
-function go(fn, title) { stack.push({ fn, title }); history.pushState({ n: stack.length }, ''); show(); }
+function go(fn, title) { stack.push({ fn, title }); try { history.pushState({ n: stack.length }, ''); } catch (e) {} show(); }
 function show() { stopKaraoke(); const top = stack[stack.length - 1]; $('#title').textContent = top.title || 'Beat the Test'; $('#back').hidden = stack.length < 2; $('#top').classList.toggle('home', stack.length < 2); window.scrollTo(0, 0); main.classList.remove('swap'); void main.offsetWidth; top.fn(); main.classList.add('swap'); }
 function back() { if (stack.length > 1) history.back(); }
 window.addEventListener('popstate', () => { if (stack.length > 1) { stack.pop(); show(); } else history.pushState({ n: 1 }, ''); });
 $('#back').onclick = back;
-function home() { stack.length = 0; go(renderHome, 'Beat the Test'); }
+function home() { stack.length = 0; try { if (location.search) history.replaceState({ n: 0 }, '', location.pathname); } catch (e) {} go(renderHome, 'Beat the Test'); }
 
 // ---------- home ----------
 function sheetIcon(s) {
@@ -70,10 +70,9 @@ function sheetIcon(s) {
 async function renderHome() {
   const sheets = await allSheets();
   main.innerHTML = '<h2>My study sheets</h2>' +
-    (sheets.length ? sheets.map(s => '<div class="sheet" data-id="' + esc(s.id) + '">' + sheetIcon(s) +
-      '<div><b>' + esc(s.label || 'Untitled sheet') + '</b><span>' + (s.facts || []).length + ' facts' + (s.source === 'bundled' ? ' · added from chat' : '') + '</span></div></div>').join('')
+    (sheets.length ? sheets.map(s => '<a class="sheet" href="?sheet=' + encodeURIComponent(s.id) + '" data-id="' + esc(s.id) + '">' + sheetIcon(s) +
+      '<div><b>' + esc(s.label || 'Untitled sheet') + '</b><span>' + (s.facts || []).length + ' facts' + (s.source === 'bundled' ? ' · added from chat' : '') + '</span></div></a>').join('')
       : '<div class="card mut">No sheets yet.</div>');
-  main.querySelectorAll('.sheet').forEach(el => el.onclick = () => openSheet(el.dataset.id));
 }
 async function onFiles(list) {
   const files = Array.from(list || []); if (!files.length) return;
@@ -168,7 +167,15 @@ const MODES = [
   ['mixed', '🎲', 'Mixed quiz', 'A little of each', 'mixed_quiz.gif']
 ];
 async function openSheet(id) {
-  const sh = await getSheet(id); if (!sh) return home();
+  let sh = await getSheet(id);
+  if (!sh) { await loadBundled(); sh = await getSheet(id); }
+  if (!sh && id) {
+    try {
+      const r = await fetch('sheets/' + id + '.json', { cache: 'no-cache' });
+      if (r.ok) { sh = Object.assign({ source: 'bundled', updated: 0 }, await r.json()); bundled.push(sh); }
+    } catch (e) {}
+  }
+  if (!sh) return home();
   go(() => renderSheet(sh), sh.label || 'Study sheet');
 }
 function renderSheet(sh) {
@@ -311,7 +318,7 @@ function sound(ok) {
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    actx ||= new AC();
+    actx = actx || new AC();
     if (actx.state === 'suspended') actx.resume();
     const now = actx.currentTime;
     if (ok) {
@@ -337,7 +344,7 @@ function flipSound() {
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    actx ||= new AC();
+    actx = actx || new AC();
     if (actx.state === 'suspended') actx.resume();
     const now = actx.currentTime;
     const o = actx.createOscillator();
@@ -565,4 +572,14 @@ async function renderKaraoke(song) {
 
 // ---------- start ----------
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-(async () => { history.replaceState({ n: 0 }, ''); await loadBundled(); home();  })();
+function sheetFromUrl() {
+  var m = /[?&]sheet=([^&]+)/.exec(location.search || '');
+  return m ? decodeURIComponent(m[1]) : '';
+}
+(async () => {
+  try { history.replaceState({ n: 0 }, ''); } catch (e) {}
+  await Promise.race([loadBundled(), new Promise(ok => setTimeout(ok, 2500))]);
+  var want = sheetFromUrl();
+  home();
+  if (want) openSheet(want);
+})();
