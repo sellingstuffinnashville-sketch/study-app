@@ -160,12 +160,12 @@ function renderImport(d) {
 
 // ---------- sheet screen: pick a study mode ----------
 const MODES = [
-  ['mc', '🔘', 'Multiple choice', 'Pick the right answer'],
-  ['flash', '🃏', 'Flashcards', 'Tap to flip'],
-  ['tf', '✅', 'True or false', 'Is it right?'],
-  ['fill', '⌨️', 'Fill in the blank', 'Type the answer'],
-  ['match', '🔗', 'Matching', 'Pair them up'],
-  ['mixed', '🎲', 'Mixed quiz', 'A little of each']
+  ['mc', '🔘', 'Multiple choice', 'Pick the right answer', 'multiple_choice.gif'],
+  ['flash', '🃏', 'Flashcards', 'Tap to flip', 'flashcards.gif'],
+  ['tf', '✅', 'True or false', 'Is it right?', 'true_or_false.gif'],
+  ['fill', '⌨️', 'Fill in the blank', 'Type the answer', 'fill_in_the_blank.gif'],
+  ['match', '🔗', 'Matching', 'Pair them up', 'matching.gif'],
+  ['mixed', '🎲', 'Mixed quiz', 'A little of each', 'mixed_quiz.gif']
 ];
 async function openSheet(id) {
   const sh = await getSheet(id); if (!sh) return home();
@@ -175,9 +175,9 @@ function renderSheet(sh) {
   const n = (sh.facts || []).length + (sh.questions || []).length;
   main.innerHTML = (sh.thumb ? '<img alt="" src="' + esc(sh.thumb) + '" style="width:100%;max-height:160px;object-fit:cover;border-radius:12px">' : '') +
     '<p class="mut">' + (sh.facts || []).length + ' facts' + ((sh.questions || []).length ? ' and ' + sh.questions.length + ' extra questions' : '') + '</p>' +
-    (n ? '<div class="modes">' + MODES.map(m => '<button class="mode" data-m="' + m[0] + '"><i>' + m[1] + '</i>' + m[2] + '<small>' + m[3] + '</small></button>').join('') + '</div>'
+    (n ? '<div class="modes">' + MODES.map(m => '<button class="mode gifbtn" data-m="' + m[0] + '" aria-label="' + esc(m[2]) + '"><img alt="' + esc(m[2]) + '" src="buttons/' + m[4] + '"></button>').join('') + '</div>'
       : '<div class="card">This sheet has no facts yet. Add some to study it.</div>') +
-    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open" id="b-karaoke">🎤 Study karaoke</button>' : '');
+    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open gifbtn" id="b-karaoke" aria-label="Study karaoke"><img alt="Study karaoke" src="buttons/study_karaoke.gif"></button>' : '');
   main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => startMode(sh, b.dataset.m));
   const k = $('#b-karaoke'); if (k) k.onclick = () => { karaokeSheet = sh.id; go(() => renderKaraokeList(), 'Study karaoke'); };
 }
