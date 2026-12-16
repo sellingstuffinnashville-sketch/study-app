@@ -171,9 +171,9 @@ function renderSheet(sh) {
     '<p class="mut">' + (sh.facts || []).length + ' facts' + ((sh.questions || []).length ? ' and ' + sh.questions.length + ' extra questions' : '') + '</p>' +
     (n ? '<div class="modes">' + MODES.map(m => '<button class="mode" data-m="' + m[0] + '"><i>' + m[1] + '</i>' + m[2] + '<small>' + m[3] + '</small></button>').join('') + '</div>'
       : '<div class="card">This sheet has no facts yet. Add some to study it.</div>') +
-    (sh.id === 'chapter-7-confederation-and-constitution' ? '<button class="btn karaoke-open" id="b-karaoke">🎤 Study karaoke</button>' : '');
+    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open" id="b-karaoke">🎤 Study karaoke</button>' : '');
   main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => startMode(sh, b.dataset.m));
-  const k = $('#b-karaoke'); if (k) k.onclick = () => go(() => renderKaraokeList(), 'Study karaoke');
+  const k = $('#b-karaoke'); if (k) k.onclick = () => { karaokeSheet = sh.id; go(() => renderKaraokeList(), 'Study karaoke'); };
 }
 function startMode(sh, mode) {
   const title = MODES.find(m => m[0] === mode)[2];
@@ -384,20 +384,26 @@ function stopKaraoke() {
   karaoke = null;
 }
 const KARAOKE_SONGS = [
-  { id: 'constitutions-song', title: "The Constitution's Song", note: 'History Chapter 7 Study Guide · Pirate shanty', audio: 'songs/constitutions-song.mp3', lyrics: 'songs/constitutions-song.json', duration: 104 },
-  { id: 'two-houses-one-voice', title: 'Two Houses, One Voice', note: 'History Chapter 7 Study Guide · K-pop version', audio: 'songs/two-houses-one-voice.mp3', lyrics: 'songs/two-houses-one-voice.json', duration: 200 }
+  { id: 'constitutions-song', sheet: 'chapter-7-confederation-and-constitution', title: "The Constitution's Song", note: 'History Chapter 7 Study Guide · Pirate shanty', audio: 'songs/constitutions-song.mp3', lyrics: 'songs/constitutions-song.json', duration: 104 },
+  { id: 'two-houses-one-voice', sheet: 'chapter-7-confederation-and-constitution', title: 'Two Houses, One Voice', note: 'History Chapter 7 Study Guide · K-pop version', audio: 'songs/two-houses-one-voice.mp3', lyrics: 'songs/two-houses-one-voice.json', duration: 200 },
+  { id: 'walk-in-the-spirit', sheet: 'literature-unit-4-study-guide', title: 'Walk in the Spirit', note: 'Literature Unit 4 Study Guide · Female folk', audio: 'songs/walk-in-the-spirit.mp3', lyrics: 'songs/walk-in-the-spirit.json', duration: 123 }
 ];
+let karaokeSheet = 'chapter-7-confederation-and-constitution';
+function songsForSheet() {
+  return KARAOKE_SONGS.filter(s => s.sheet === karaokeSheet);
+}
 function renderKaraokeList() {
   stopKaraoke();
+  const songs = songsForSheet();
   main.innerHTML = '<h2>Study karaoke</h2><p class="mut">Pick a song.</p>' +
-    KARAOKE_SONGS.map(s => '<button class="sheet song-pick" data-song="' + s.id + '"><div class="ph">🎤</div><div><b>' + esc(s.title) + '</b><span>' + esc(s.note) + '</span></div></button>').join('');
+    songs.map(s => '<button class="sheet song-pick" data-song="' + s.id + '"><div class="ph">🎤</div><div><b>' + esc(s.title) + '</b><span>' + esc(s.note) + '</span></div></button>').join('');
   main.querySelectorAll('[data-song]').forEach(b => b.onclick = () => {
     const song = KARAOKE_SONGS.find(s => s.id === b.dataset.song);
     go(() => renderKaraoke(song), song.title);
   });
 }
 async function renderKaraoke(song) {
-  song = song || KARAOKE_SONGS[0];
+  song = song || songsForSheet()[0] || KARAOKE_SONGS[0];
   stopKaraoke();
   document.body.classList.add('karaoke-on');
   main.innerHTML = '<div class="card karaoke-card"><h2>' + esc(song.title) + '</h2><p class="mut">' + esc(song.note) + '</p>' +
