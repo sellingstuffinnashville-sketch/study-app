@@ -214,7 +214,7 @@ function renderFlash(sh) {
     }
     const c = cards[i];
     main.innerHTML = '<div class="prog"><div style="width:' + (i / cards.length * 100) + '%"></div></div><p class="mut">Card ' + (i + 1) + ' of ' + cards.length + '</p>' +
-      '<div class="flash" id="fc"><div class="in"><div class="f">' + esc(c.term) + '</div><div class="b">' + esc(c.def) + '</div></div></div><p class="mut" style="text-align:center">Tap the card to flip it</p>' +
+      '<div class="flash" id="fc"><div class="in"><div class="f">' + esc(c.qa ? c.def : c.term) + '</div><div class="b">' + esc(c.qa ? c.term : c.def) + (c.context ? '<p class="mut">' + esc(c.context) + '</p>' : '') + '</div></div></div><p class="mut" style="text-align:center">Tap the card to flip it</p>' +
       '<div class="row"><button class="btn bad" id="b-no">Again</button><button class="btn ok" id="b-yes">Got it</button></div>';
     $('#fc').onclick = () => $('#fc').classList.toggle('flip');
     $('#b-no').onclick = () => { again.push(c); i++; draw(); };
@@ -237,7 +237,7 @@ function runQuiz(sh, qs, mode) {
         const pick = q.options[+b.dataset.k], ok = pick === q.answer;
         main.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (q.options[+x.dataset.k] === q.answer) x.classList.add('right'); });
         if (!ok) { b.classList.add('wrong'); missed.push(q); } else right++;
-        $('#after').innerHTML = nextBtn; $('#b-next').onclick = next;
+        $('#after').innerHTML = (q.context ? '<div class="fb close">' + esc(q.context) + '</div>' : '') + nextBtn; $('#b-next').onclick = next;
       });
     } else if (q.type === 'tf') {
       main.innerHTML = head() + '<div class="q">True or false?</div><div class="card"><b>' + esc(q.term) + '</b><p>' + esc(q.statement) + '</p></div>' +
@@ -246,7 +246,7 @@ function runQuiz(sh, qs, mode) {
         const ok = (b.dataset.v === '1') === q.answer;
         main.querySelectorAll('.opt').forEach(x => { x.disabled = true; if ((x.dataset.v === '1') === q.answer) x.classList.add('right'); });
         if (ok) right++; else { b.classList.add('wrong'); missed.push(q); }
-        $('#after').innerHTML = (q.answer ? '' : '<div class="fb bad">False. ' + esc(q.term) + ': ' + esc(q.correct) + '</div>') + nextBtn; $('#b-next').onclick = next;
+        $('#after').innerHTML = (q.answer ? '' : '<div class="fb bad">False. ' + esc(q.term) + ': ' + esc(q.correct) + '</div>') + (q.context ? '<div class="fb close">' + esc(q.context) + '</div>' : '') + nextBtn; $('#b-next').onclick = next;
       });
     } else if (q.type === 'fill') {
       main.innerHTML = head() + '<div class="q">' + esc(q.q) + '</div>' + (q.hint ? '<p class="mut">' + esc(q.hint) + '</p>' : '') +
@@ -258,7 +258,7 @@ function runQuiz(sh, qs, mode) {
           : r.result === 'close' ? '<div class="fb close">✅ Correct! Watch the spelling: <b>' + esc(q.answer) + '</b></div>'
           : '<div class="fb bad">❌ Not quite. The answer is <b>' + esc(q.answer) + '</b></div>';
         if (r.result === 'wrong') missed.push(q); else right++;
-        $('#after').innerHTML = fb + nextBtn; $('#b-next').onclick = next; $('#b-next').focus();
+        $('#after').innerHTML = fb + (q.context ? '<div class="fb close">' + esc(q.context) + '</div>' : '') + nextBtn; $('#b-next').onclick = next; $('#b-next').focus();
       };
       $('#b-chk').onclick = () => { if (!inp.value.trim()) return inp.focus(); finish(window.Fuzzy.check(inp.value, q.answer)); };
       inp.onkeydown = e => { if (e.key === 'Enter') $('#b-chk') && $('#b-chk').click(); };

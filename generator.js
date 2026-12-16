@@ -72,24 +72,24 @@
     const shortDefs = facts.filter(x => x.def.split(' ').length <= 10);
     if (!f.qa && f.def.split(' ').length <= 10 && shortDefs.length >= 4 && Math.random() < 0.35) {
       const wrong = distractors(f.def, shortDefs.map(x => x.def));
-      return { type: 'mc', q: 'What is ' + f.term + '?', answer: f.def, options: shuffle([f.def].concat(wrong)) };
+      return { type: 'mc', q: 'What is ' + f.term + '?', answer: f.def, options: shuffle([f.def].concat(wrong)), context: f.context || '' };
     }
     const wrong = distractors(f.term, facts.map(x => x.term));
-    return { type: 'mc', q: f.qa ? f.def : 'Which one matches this? ' + f.def, answer: f.term, options: shuffle([f.term].concat(wrong)) };
+    return { type: 'mc', q: f.qa ? f.def : 'Which one matches this? ' + f.def, answer: f.term, options: shuffle([f.term].concat(wrong)), context: f.context || '' };
   }
   function tf(f, facts) {
     const others = facts.filter(x => x !== f);
     if (others.length && Math.random() < 0.5) {
       const k = kind(f.term);
       const pick = shuffle(others.filter(x => kind(x.term) === k)).concat(shuffle(others))[0];
-      return { type: 'tf', term: f.term, statement: pick.def, answer: false, correct: f.def };
+      return { type: 'tf', term: f.term, statement: pick.def, answer: false, correct: f.def, context: f.context || '' };
     }
-    return { type: 'tf', term: f.term, statement: f.def, answer: true, correct: f.def };
+    return { type: 'tf', term: f.term, statement: f.def, answer: true, correct: f.def, context: f.context || '' };
   }
   function fill(f) {
     if (!f.qa && f.def.split(' ').length <= 6 && f.term.split(' ').length > 1 && Math.random() < 0.3)
-      return { type: 'fill', q: 'What is ' + f.term + '?', answer: f.def };
-    return { type: 'fill', q: f.qa ? f.def : f.def, hint: f.qa ? '' : 'Type the term that matches.', answer: f.term };
+      return { type: 'fill', q: 'What is ' + f.term + '?', answer: f.def, context: f.context || '' };
+    return { type: 'fill', q: f.qa ? f.def : f.def, hint: f.qa ? '' : 'Type the term that matches.', answer: f.term, context: f.context || '' };
   }
   function matchRound(facts, n) { return { type: 'match', pairs: shuffle(facts).slice(0, Math.min(n || 5, facts.length)) }; }
   function custom(sheet) {
