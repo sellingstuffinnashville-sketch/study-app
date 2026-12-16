@@ -211,7 +211,7 @@ function renderSheet(sh) {
     masteryPanel(sh) +
     (n ? '<div class="modes">' + MODES.map(m => '<button class="mode gifbtn" data-m="' + m[0] + '" aria-label="' + esc(m[2]) + '"><img alt="' + esc(m[2]) + '" src="buttons/' + m[4] + '"></button>').join('') + '</div>'
       : '<div class="card">This sheet has no facts yet. Add some to study it.</div>') +
-    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open gifbtn" id="b-karaoke" aria-label="Study karaoke"><img alt="Study karaoke" src="buttons/study_karaoke.gif?v=41"></button>' : '');
+    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open gifbtn" id="b-karaoke" aria-label="Study karaoke"><img alt="Study karaoke" src="buttons/study_karaoke.gif?v=42"></button>' : '');
   main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => startMode(sh, b.dataset.m));
   const mr = $('#b-mreset');
   if (mr) mr.onclick = () => { if (!confirm('Reset mastery for this sheet? Every question goes back to Unknown.')) return; window.Mastery.reset(sh.id); toast('Mastery reset'); renderSheet(sh); };
@@ -534,7 +534,7 @@ const KARAOKE_SONGS = [
   { id: 'constitutions-song', sheet: 'chapter-7-confederation-and-constitution', title: "The Constitution's Song", note: 'History Chapter 7 Study Guide · Pirate shanty', audio: 'songs/constitutions-song.mp3', lyrics: 'songs/constitutions-song.json', duration: 104 },
   { id: 'two-houses-one-voice', sheet: 'chapter-7-confederation-and-constitution', title: 'Two Houses, One Voice', note: 'History Chapter 7 Study Guide · K-pop version', audio: 'songs/two-houses-one-voice.mp3', lyrics: 'songs/two-houses-one-voice.json', duration: 200 },
   { id: 'walk-in-the-spirit', sheet: 'literature-unit-4-study-guide', title: 'Walk in the Spirit', note: 'Literature Unit 4 Study Guide · Female folk', audio: 'songs/walk-in-the-spirit.mp3', lyrics: 'songs/walk-in-the-spirit.json', duration: 123 },
-  { id: 'freedom-songs', sheet: 'literature-unit-4-study-guide', title: 'Freedom Songs', note: 'Literature Unit 4 Study Guide · Male country', audio: 'songs/freedom-songs.mp3', lyrics: 'songs/freedom-songs.json', duration: 125 }
+  { id: 'mango-smoothie', sheet: 'literature-unit-4-study-guide', title: 'Mango Smoothie', note: 'Literature Unit 4 Study Guide · Pirate song', audio: 'songs/mango-smoothie.mp3', lyrics: 'songs/mango-smoothie.json', duration: 115 },
 ];
 let karaokeSheet = 'chapter-7-confederation-and-constitution';
 function songsForSheet() {
