@@ -80,3 +80,7 @@ details summary{cursor:pointer;color:var(--acc);margin:8px 0}
 .mode:active{transform:scale(.98)}
 .karaoke-card{border:3px solid #ffd166}
 .card,.sheet,.mode,.opt,.flash .f,.flash .b,.fact,.line,.match button,input,textarea,.btn.sec{color:#2b261f}
+
+.fb,.fb b{color:#1d3b2a;font-weight:700}
+.fb.bad,.fb.bad b{color:#6d221c}
+.fb.close,.fb.close b{color:#5c4308}
