@@ -1,6 +1,6 @@
 @font-face{font-family:'Lilita One';src:url('fonts/LilitaOne-Regular.ttf') format('truetype');font-display:swap}
 :root{--bg:#f6f1e7;--card:#fffdf8;--card2:#efe6d6;--fg:#2b261f;--mut:#6f675c;--acc:#3d7ea6;--ok:#2f9e68;--bad:#d4534a;--warn:#c98a12;--r:18px}
-*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.45 'Lilita One',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-text-size-adjust:100%}
 body{min-height:100vh;background-color:#0c122a;background-image:url('bg-logo.jpg');background-size:cover;background-position:center top;background-attachment:fixed;background-repeat:no-repeat;color:#eef3ff}
 main > h2, main > h3, main > .q, main > p, main > .mut, main > details > summary, .busy, .busy .mut, .score{color:#eef3ff}
 main > details > summary{color:#c9dcff}
@@ -102,7 +102,7 @@ details summary{cursor:pointer;color:var(--acc);margin:8px 0}
 button,input,textarea,select{font-family:inherit}
 
 header.home{justify-content:center;padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:16px}
-header.home h1{flex:none;position:relative;font-size:44px;line-height:1.05;letter-spacing:.5px;text-align:center;padding:2px 28px 8px;white-space:nowrap;overflow:visible;background:linear-gradient(180deg,#fff7c8 0%,#ffd45a 48%,#f0a21a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #13245c) drop-shadow(0 0 10px #ffd45a55)}
+header.home h1{font-family:'Lilita One',system-ui,sans-serif;font-weight:400;font-synthesis:none;flex:none;position:relative;font-size:44px;line-height:1.05;letter-spacing:.5px;text-align:center;padding:2px 28px 8px;white-space:nowrap;overflow:visible;background:linear-gradient(180deg,#fff7c8 0%,#ffd45a 48%,#f0a21a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #13245c) drop-shadow(0 0 10px #ffd45a55)}
 header.home h1::before,header.home h1::after{content:"★";position:absolute;top:50%;transform:translateY(-58%);font-size:18px;color:#ffd45a;background:none;-webkit-text-fill-color:#ffd45a;filter:none;text-shadow:0 2px 0 #13245c}
 header.home h1::before{left:2px}
 header.home h1::after{right:2px}

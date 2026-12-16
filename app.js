@@ -483,12 +483,13 @@ async function renderKaraoke(song) {
     '<button class="btn" id="k-play">Play</button>' +
     '<input id="k-seek" type="range" min="0" max="' + song.duration + '" step="0.1" value="0" aria-label="Song position">' +
     '<p class="mut" id="k-time">0:00</p>' +
-    '<div class="karaoke-bar" id="karaoke-bar"><div class="lyric-cur">Press Play to sing along</div><div class="nxt"></div></div></div>';
+    '<div class="karaoke-bar" id="karaoke-bar"><div class="lyric-cur">Get ready to sing along</div><div class="nxt"></div></div></div>';
   const audio = new Audio(song.audio);
   audio.id = 'k-audio';
   audio.hidden = true;
   document.body.append(audio);
   audio.preload = 'auto';
+  const started = audio.play();
   const bar = document.getElementById('karaoke-bar');
   karaoke = { audio, raf: 0, data: null, lineKey: '' };
   const play = $('#k-play');
@@ -509,6 +510,8 @@ async function renderKaraoke(song) {
   audio.onplay = () => { play.textContent = 'Pause'; };
   audio.onpause = () => { play.textContent = 'Play'; };
   audio.onended = () => { play.textContent = 'Play'; };
+  if (started) started.then(() => { if (karaoke === mine && !audio.paused) play.textContent = 'Pause'; }).catch(() => {});
+  else if (!audio.paused) play.textContent = 'Pause';
   seek.oninput = () => { audio.currentTime = +seek.value; };
   function lineAt(t) {
     const lines = karaoke && karaoke.data && karaoke.data.lines;
@@ -533,7 +536,7 @@ async function renderKaraoke(song) {
       const key = 'idle:' + (hit && hit.next ? hit.next.t : '');
       if (karaoke.lineKey !== key) {
         karaoke.lineKey = key;
-        curEl.textContent = audio.currentTime < 1 ? 'Press Play to sing along' : '';
+        curEl.textContent = audio.currentTime < 1 ? 'Get ready to sing along' : '';
         nxtEl.textContent = hit && hit.next ? hit.next.t : '';
       }
     } else {

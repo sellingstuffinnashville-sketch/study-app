@@ -1,7 +1,7 @@
 // Study App service worker. App files are precached so the app opens offline. Same-origin files are
 // network-first with a short timeout (same pattern as Pull List). CDN libraries (OCR and PDF reader) are cached
 // once they are first used. Sync calls to Apps Script are never cached.
-const V = 'study-app-v25';
+const V = 'study-app-v26';
 const SHELL = ['./', 'index.html', 'style.css', 'fuzzy.js', 'generator.js', 'reader.js', 'app.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'sheets/index.json', 'sheets/literature-unit-4-study-guide.json', 'bg-logo.jpg', 'songs/constitutions-song.json', 'songs/two-houses-one-voice.json', 'songs/walk-in-the-spirit.json', 'songs/freedom-songs.json', 'icons/history.svg', 'icons/literature.svg', 'fonts/LilitaOne-Regular.ttf'];
 const CDN = ['cdn.jsdelivr.net', 'tessdata.projectnaptha.com'];
