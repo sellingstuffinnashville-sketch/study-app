@@ -184,7 +184,7 @@ function renderSheet(sh) {
     '<p class="mut">' + (sh.facts || []).length + ' facts' + ((sh.questions || []).length ? ' and ' + sh.questions.length + ' extra questions' : '') + '</p>' +
     (n ? '<div class="modes">' + MODES.map(m => '<button class="mode gifbtn" data-m="' + m[0] + '" aria-label="' + esc(m[2]) + '"><img alt="' + esc(m[2]) + '" src="buttons/' + m[4] + '"></button>').join('') + '</div>'
       : '<div class="card">This sheet has no facts yet. Add some to study it.</div>') +
-    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open gifbtn" id="b-karaoke" aria-label="Study karaoke"><img alt="Study karaoke" src="buttons/study_karaoke.gif"></button>' : '');
+    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open gifbtn" id="b-karaoke" aria-label="Study karaoke"><img alt="Study karaoke" src="buttons/study_karaoke.gif?v=33"></button>' : '');
   main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => startMode(sh, b.dataset.m));
   const k = $('#b-karaoke'); if (k) k.onclick = () => { karaokeSheet = sh.id; go(() => renderKaraokeList(), 'Study karaoke'); };
 }
@@ -332,10 +332,26 @@ function sound(ok) {
     } else {
       const n = pickSound(4, lastBadSound);
       lastBadSound = n;
-      if (n === 0) [196, 146.83].forEach((f, i) => tone(f, now + i * 0.18, 0.28, 'square', 0.12));
-      else if (n === 1) { if (!speakCue('Nope.', 0.6, 0.9)) { tone(220, now, 0.22, 'sawtooth', 0.12); tone(165, now + 0.2, 0.3, 'sawtooth', 0.12); } }
-      else if (n === 2) { tone(180, now, 0.45, 'sawtooth', 0.1); tone(140, now + 0.18, 0.5, 'sawtooth', 0.1); tone(110, now + 0.38, 0.55, 'sawtooth', 0.09); }
-      else { tone(311, now, 0.16, 'square', 0.12); tone(233, now + 0.14, 0.16, 'square', 0.12); tone(175, now + 0.28, 0.28, 'square', 0.12); }
+      if (n === 0) {
+        tone(140, now, 0.28, 'sawtooth', 0.28);
+        tone(132, now, 0.28, 'square', 0.22);
+        tone(98, now + 0.26, 0.42, 'sawtooth', 0.3);
+        tone(90, now + 0.26, 0.42, 'square', 0.22);
+      } else if (n === 1) {
+        tone(110, now, 0.55, 'sawtooth', 0.26);
+        tone(104, now + 0.02, 0.55, 'square', 0.2);
+        tone(82, now + 0.42, 0.7, 'sawtooth', 0.28);
+      } else if (n === 2) {
+        [220, 185, 147, 110].forEach((f, i) => {
+          tone(f, now + i * 0.2, 0.28, 'sawtooth', 0.26);
+          tone(f * 0.94, now + i * 0.2, 0.28, 'square', 0.16);
+        });
+      } else {
+        speakCue('Wrong!', 0.35, 0.75);
+        tone(160, now, 0.2, 'square', 0.24);
+        tone(150, now, 0.2, 'sawtooth', 0.2);
+        tone(80, now + 0.22, 0.55, 'sawtooth', 0.3);
+      }
     }
   } catch (e) {}
 }
