@@ -35,8 +35,7 @@ async function loadBundled() {
   } catch (e) { bundled = []; }
 }
 async function allSheets() {
-  const local = await allLocal(); const ids = new Set(local.map(s => s.id));
-  return local.concat(bundled.filter(b => !ids.has(b.id))).filter(s => !s.deleted && s.id !== 'sample-american-revolution').sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  return bundled.filter(s => !s.deleted && s.id !== 'sample-american-revolution');
 }
 function withBundledWrongs(sh) {
   const b = bundled.find(x => x.id === sh.id);
@@ -49,7 +48,7 @@ function withBundledWrongs(sh) {
   }) });
   return sh;
 }
-async function getSheet(id) { const sh = (await allLocal()).find(s => s.id === id) || bundled.find(s => s.id === id); return sh ? withBundledWrongs(sh) : sh; }
+async function getSheet(id) { const sh = bundled.find(s => s.id === id); return sh ? withBundledWrongs(sh) : sh; }
 async function saveSheet(sh) { sh.updated = Date.now(); await putLocal(sh); pushSync(sh); }
 
 // ---------- optional Drive sync ----------
@@ -85,11 +84,7 @@ async function renderHome() {
   main.innerHTML = '<h2>My study sheets</h2>' +
     (sheets.length ? sheets.map(s => '<div class="sheet" data-id="' + esc(s.id) + '">' + (s.thumb ? '<img alt="" src="' + esc(s.thumb) + '">' : '<div class="ph">📄</div>') +
       '<div><b>' + esc(s.label || 'Untitled sheet') + '</b><span>' + (s.facts || []).length + ' facts' + (s.source === 'bundled' ? ' · added from chat' : '') + '</span></div></div>').join('')
-      : '<div class="card mut">No sheets yet.</div>') +
-    '<details><summary>Backup and sync</summary><div class="card"><p class="mut">' + (window.Sync.enabled() ? 'Google Drive sync is on.' : 'Sheets are saved on this phone. Google Drive sync is not set up yet.') + '</p>' +
-    '<button class="btn small sec" id="b-bak">Save a backup file</button><button class="btn small sec" id="b-res">Restore a backup</button></div></details>';
-  $('#b-bak').onclick = backup;
-  $('#b-res').onclick = () => $('#restore').click();
+      : '<div class="card mut">No sheets yet.</div>');
   main.querySelectorAll('.sheet').forEach(el => el.onclick = () => openSheet(el.dataset.id));
 }
 async function onFiles(list) {
@@ -194,12 +189,9 @@ function renderSheet(sh) {
     '<p class="mut">' + (sh.facts || []).length + ' facts' + ((sh.questions || []).length ? ' and ' + sh.questions.length + ' extra questions' : '') + '</p>' +
     (n ? '<div class="modes">' + MODES.map(m => '<button class="mode" data-m="' + m[0] + '"><i>' + m[1] + '</i>' + m[2] + '<small>' + m[3] + '</small></button>').join('') + '</div>'
       : '<div class="card">This sheet has no facts yet. Add some to study it.</div>') +
-    '<div class="row" style="margin-top:14px"><button class="btn sec" id="b-edit">Edit facts</button>' + (sh.text ? '<button class="btn sec" id="b-text">Re-check text</button>' : '') + '</div>' +
     (sh.id === 'chapter-7-confederation-and-constitution' ? '<button class="btn karaoke-open" id="b-karaoke">🎤 Study karaoke</button>' : '');
   main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => startMode(sh, b.dataset.m));
-  $('#b-edit').onclick = () => go(() => renderFacts(Object.assign({}, sh, { facts: (sh.facts || []).map(f => Object.assign({}, f)) }), false), 'Edit facts');
   const k = $('#b-karaoke'); if (k) k.onclick = () => go(() => renderKaraoke(), 'Study karaoke');
-  const t = $('#b-text'); if (t) t.onclick = () => go(() => renderReview(Object.assign({}, sh, { lines: (sh.lines && sh.lines.length ? sh.lines : sh.text.split('\n').map(x => ({ text: x }))).map(l => ({ text: l.text, conf: l.conf, unsure: [] })) })), 'Check the text');
 }
 function startMode(sh, mode) {
   const title = MODES.find(m => m[0] === mode)[2];
