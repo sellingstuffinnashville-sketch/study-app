@@ -261,6 +261,52 @@ function renderFlash(sh, count) {
 
 // ---------- answer sounds ----------
 let actx;
+let lastGoodSound = -1, lastBadSound = -1;
+function pickSound(count, last) {
+  let n = Math.floor(Math.random() * count);
+  if (count > 1 && n === last) n = (n + 1) % count;
+  return n;
+}
+function tone(freq, start, dur, type, gain) {
+  const o = actx.createOscillator();
+  const g = actx.createGain();
+  o.type = type || 'triangle';
+  o.frequency.setValueAtTime(freq, start);
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(gain || 0.14, start + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(start); o.stop(start + dur + 0.02);
+}
+function speakCue(text, pitch, rate) {
+  try {
+    if (!window.speechSynthesis) return false;
+    const u = new SpeechSynthesisUtterance(text);
+    u.pitch = pitch || 1.2;
+    u.rate = rate || 1.05;
+    u.volume = 1;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+    return true;
+  } catch (e) { return false; }
+}
+function cashRegister(now) {
+  tone(1318, now, 0.12, 'square', 0.08);
+  tone(1760, now + 0.08, 0.16, 'square', 0.07);
+  const len = Math.floor(actx.sampleRate * 0.18);
+  const buf = actx.createBuffer(1, len, actx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = actx.createBufferSource();
+  const g = actx.createGain();
+  const f = actx.createBiquadFilter();
+  f.type = 'highpass'; f.frequency.value = 1800;
+  src.buffer = buf;
+  g.gain.setValueAtTime(0.12, now + 0.12);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+  src.connect(f); f.connect(g); g.connect(actx.destination);
+  src.start(now + 0.12);
+}
 function sound(ok) {
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -268,20 +314,22 @@ function sound(ok) {
     actx ||= new AC();
     if (actx.state === 'suspended') actx.resume();
     const now = actx.currentTime;
-    const notes = ok ? [523.25, 659.25, 783.99, 1046.5] : [196, 146.83];
-    const step = ok ? 0.09 : 0.18;
-    notes.forEach((f, n) => {
-      const o = actx.createOscillator();
-      const g = actx.createGain();
-      o.type = ok ? 'triangle' : 'square';
-      const t = now + n * step;
-      o.frequency.setValueAtTime(f, t);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(ok ? 0.16 : 0.12, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + (ok ? 0.18 : 0.28));
-      o.connect(g); g.connect(actx.destination);
-      o.start(t); o.stop(t + 0.32);
-    });
+    if (ok) {
+      const n = pickSound(5, lastGoodSound);
+      lastGoodSound = n;
+      if (n === 0) [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, now + i * 0.09, 0.18, 'triangle', 0.16));
+      else if (n === 1) cashRegister(now);
+      else if (n === 2) { if (!speakCue('Yay!', 1.6, 1.05)) [659, 784, 988, 1319].forEach((f, i) => tone(f, now + i * 0.07, 0.16, 'sine', 0.15)); }
+      else if (n === 3) { if (!speakCue('Woohoo!', 1.4, 0.95)) { tone(392, now, 0.22, 'triangle', 0.14); tone(523, now + 0.16, 0.28, 'triangle', 0.15); tone(784, now + 0.34, 0.32, 'triangle', 0.14); } }
+      else [784, 988, 1175, 1568].forEach((f, i) => tone(f, now + i * 0.06, 0.14, 'sine', 0.13));
+    } else {
+      const n = pickSound(4, lastBadSound);
+      lastBadSound = n;
+      if (n === 0) [196, 146.83].forEach((f, i) => tone(f, now + i * 0.18, 0.28, 'square', 0.12));
+      else if (n === 1) { if (!speakCue('Nope.', 0.6, 0.9)) { tone(220, now, 0.22, 'sawtooth', 0.12); tone(165, now + 0.2, 0.3, 'sawtooth', 0.12); } }
+      else if (n === 2) { tone(180, now, 0.45, 'sawtooth', 0.1); tone(140, now + 0.18, 0.5, 'sawtooth', 0.1); tone(110, now + 0.38, 0.55, 'sawtooth', 0.09); }
+      else { tone(311, now, 0.16, 'square', 0.12); tone(233, now + 0.14, 0.16, 'square', 0.12); tone(175, now + 0.28, 0.28, 'square', 0.12); }
+    }
   } catch (e) {}
 }
 
