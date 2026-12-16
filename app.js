@@ -27,12 +27,23 @@ const putLocal = sh => tx('sheets', 'readwrite', s => s.put(sh));
 
 // Sheets bundled in the repo (sheets/index.json). They can be added from chat later without the phone.
 let bundled = [];
+function useEmbeddedSheets() {
+  const emb = window.BUNDLED_SHEETS;
+  if (Array.isArray(emb) && emb.length) bundled = emb.filter(Boolean).map(s => Object.assign({ source: 'bundled', updated: 0 }, s));
+}
+useEmbeddedSheets();
 async function loadBundled() {
   try {
-    const r = await fetch('sheets/index.json', { cache: 'no-cache' }); const j = await r.json();
-    const got = await Promise.all((j.sheets || []).map(f => fetch('sheets/' + f, { cache: 'no-cache' }).then(r => r.json()).catch(() => null)));
-    bundled = got.filter(Boolean).map(s => Object.assign({ source: 'bundled', updated: 0 }, s));
-  } catch (e) { bundled = []; }
+    const r = await fetch('sheets/index.json', { cache: 'no-cache' });
+    if (!r.ok) throw new Error('sheets');
+    const j = await r.json();
+    const got = await Promise.all((j.sheets || []).map(f => fetch('sheets/' + f, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null)));
+    const next = got.filter(Boolean).map(s => Object.assign({ source: 'bundled', updated: 0 }, s));
+    if (next.length) bundled = next;
+    else if (!bundled.length) useEmbeddedSheets();
+  } catch (e) {
+    if (!bundled.length) useEmbeddedSheets();
+  }
 }
 async function allSheets() {
   return bundled.filter(s => !s.deleted && s.id !== 'sample-american-revolution');
@@ -67,12 +78,16 @@ function sheetIcon(s) {
   if (s.id === 'literature-unit-4-study-guide') return '<img alt="" src="icons/literature.svg">';
   return '<div class="ph">📄</div>';
 }
+const HOME_SHEETS = [
+  { id: 'chapter-7-confederation-and-constitution', label: 'History Chapter 7 Study Guide', facts: 47 },
+  { id: 'literature-unit-4-study-guide', label: 'Literature Unit 4 Study Guide', facts: 41 }
+];
 async function renderHome() {
-  const sheets = await allSheets();
+  let sheets = await allSheets();
+  if (!sheets.length) sheets = HOME_SHEETS.map(s => ({ id: s.id, label: s.label, facts: new Array(s.facts), source: 'bundled' }));
   main.innerHTML = '<h2>My study sheets</h2>' +
-    (sheets.length ? sheets.map(s => '<a class="sheet" href="?sheet=' + encodeURIComponent(s.id) + '" data-id="' + esc(s.id) + '">' + sheetIcon(s) +
-      '<div><b>' + esc(s.label || 'Untitled sheet') + '</b><span>' + (s.facts || []).length + ' facts' + (s.source === 'bundled' ? ' · added from chat' : '') + '</span></div></a>').join('')
-      : '<div class="card mut">No sheets yet.</div>');
+    sheets.map(s => '<a class="sheet" href="?sheet=' + encodeURIComponent(s.id) + '" data-id="' + esc(s.id) + '">' + sheetIcon(s) +
+      '<div><b>' + esc(s.label || 'Untitled sheet') + '</b><span>' + (s.facts || []).length + ' facts' + (s.source === 'bundled' ? ' · added from chat' : '') + '</span></div></a>').join('');
 }
 async function onFiles(list) {
   const files = Array.from(list || []); if (!files.length) return;
@@ -184,7 +199,7 @@ function renderSheet(sh) {
     '<p class="mut">' + (sh.facts || []).length + ' facts' + ((sh.questions || []).length ? ' and ' + sh.questions.length + ' extra questions' : '') + '</p>' +
     (n ? '<div class="modes">' + MODES.map(m => '<button class="mode gifbtn" data-m="' + m[0] + '" aria-label="' + esc(m[2]) + '"><img alt="' + esc(m[2]) + '" src="buttons/' + m[4] + '"></button>').join('') + '</div>'
       : '<div class="card">This sheet has no facts yet. Add some to study it.</div>') +
-    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open gifbtn" id="b-karaoke" aria-label="Study karaoke"><img alt="Study karaoke" src="buttons/study_karaoke.gif?v=39"></button>' : '');
+    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open gifbtn" id="b-karaoke" aria-label="Study karaoke"><img alt="Study karaoke" src="buttons/study_karaoke.gif?v=40"></button>' : '');
   main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => startMode(sh, b.dataset.m));
   const k = $('#b-karaoke'); if (k) k.onclick = () => { karaokeSheet = sh.id; go(() => renderKaraokeList(), 'Study karaoke'); };
 }
@@ -597,8 +612,11 @@ function sheetFromUrl() {
 }
 (async () => {
   try { history.replaceState({ n: 0 }, ''); } catch (e) {}
+  useEmbeddedSheets();
   await Promise.race([loadBundled(), new Promise(ok => setTimeout(ok, 2500))]);
+  if (!bundled.length) useEmbeddedSheets();
   var want = sheetFromUrl();
   home();
   if (want) openSheet(want);
+  loadBundled().then(() => { if (!want && stack.length <= 1 && bundled.length) renderHome(); }).catch(() => {});
 })();
