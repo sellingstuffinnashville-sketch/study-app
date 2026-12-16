@@ -82,16 +82,12 @@ function home() { stack.length = 0; go(renderHome, 'Study App'); }
 // ---------- home ----------
 async function renderHome() {
   const sheets = await allSheets();
-  main.innerHTML = '<div class="row"><button class="btn" id="b-cam">📷 Take a picture</button><button class="btn sec" id="b-up">⬆ Upload photo or PDF</button></div>' +
-    '<p class="mut">Photos (JPEG PNG HEIC) and PDF scans work. You can pick more than one page.</p>' +
-    '<h2>My study sheets</h2>' +
+  main.innerHTML = '<h2>My study sheets</h2>' +
     (sheets.length ? sheets.map(s => '<div class="sheet" data-id="' + esc(s.id) + '">' + (s.thumb ? '<img alt="" src="' + esc(s.thumb) + '">' : '<div class="ph">📄</div>') +
       '<div><b>' + esc(s.label || 'Untitled sheet') + '</b><span>' + (s.facts || []).length + ' facts' + (s.source === 'bundled' ? ' · added from chat' : '') + '</span></div></div>').join('')
-      : '<div class="card mut">No sheets yet. Take a picture of a study sheet to start.</div>') +
+      : '<div class="card mut">No sheets yet.</div>') +
     '<details><summary>Backup and sync</summary><div class="card"><p class="mut">' + (window.Sync.enabled() ? 'Google Drive sync is on.' : 'Sheets are saved on this phone. Google Drive sync is not set up yet.') + '</p>' +
     '<button class="btn small sec" id="b-bak">Save a backup file</button><button class="btn small sec" id="b-res">Restore a backup</button></div></details>';
-  $('#b-cam').onclick = () => $('#cam').click();
-  $('#b-up').onclick = () => $('#pick').click();
   $('#b-bak').onclick = backup;
   $('#b-res').onclick = () => $('#restore').click();
   main.querySelectorAll('.sheet').forEach(el => el.onclick = () => openSheet(el.dataset.id));
