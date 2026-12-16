@@ -62,7 +62,7 @@ async function pullSync() {
 // ---------- navigation ----------
 const stack = [];
 function go(fn, title) { stack.push({ fn, title }); history.pushState({ n: stack.length }, ''); show(); }
-function show() { const top = stack[stack.length - 1]; $('#title').textContent = top.title || 'Study App'; $('#back').hidden = stack.length < 2; window.scrollTo(0, 0); top.fn(); }
+function show() { const top = stack[stack.length - 1]; $('#title').textContent = top.title || 'Study App'; $('#back').hidden = stack.length < 2; window.scrollTo(0, 0); main.classList.remove('swap'); void main.offsetWidth; top.fn(); main.classList.add('swap'); }
 function back() { if (stack.length > 1) history.back(); }
 window.addEventListener('popstate', () => { if (stack.length > 1) { stack.pop(); show(); } else history.pushState({ n: 1 }, ''); });
 $('#back').onclick = back;
@@ -232,7 +232,7 @@ function runQuiz(sh, qs, mode) {
   function draw() {
     const q = qs[i];
     if (q.type === 'mc') {
-      main.innerHTML = head() + '<div class="q">' + esc(q.q) + '</div>' + q.options.map((o, k) => '<button class="opt" data-k="' + k + '">' + esc(o) + '</button>').join('') + '<div id="after"></div>';
+      main.innerHTML = head() + '<div class="q">' + esc(q.q) + '</div><div class="choices">' + q.options.map((o, k) => '<button class="opt" data-k="' + k + '">' + esc(o) + '</button>').join('') + '</div><div id="after"></div>';
       main.querySelectorAll('.opt').forEach(b => b.onclick = () => {
         const pick = q.options[+b.dataset.k], ok = pick === q.answer;
         main.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (q.options[+x.dataset.k] === q.answer) x.classList.add('right'); });
