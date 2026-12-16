@@ -1,5 +1,5 @@
 // Study App. Phone web app on GitHub Pages. Study sheets (photos or PDF scans) are read on the phone, checked by the
-// user, turned into facts and studied six ways. Data lives in IndexedDB on the phone; optional Drive sync in sync.js.
+// user, turned into facts and studied six ways. Data lives in IndexedDB on the phone; Sheets are added from chat.
 'use strict';
 const $ = s => document.querySelector(s);
 const main = $('#main');
@@ -49,25 +49,7 @@ function withBundledWrongs(sh) {
   return sh;
 }
 async function getSheet(id) { const sh = bundled.find(s => s.id === id); return sh ? withBundledWrongs(sh) : sh; }
-async function saveSheet(sh) { sh.updated = Date.now(); await putLocal(sh); pushSync(sh); }
-
-// ---------- optional Drive sync ----------
-function setNet(t) { $('#net').textContent = t; }
-async function pushSync(sh) {
-  if (!window.Sync.enabled()) return;
-  try { setNet('Syncing'); await window.Sync.put(sh); setNet('Synced'); } catch (e) { setNet('Saved on phone'); }
-}
-async function pullSync() {
-  if (!window.Sync.enabled()) { setNet(''); return; }
-  try {
-    setNet('Syncing');
-    const { sheets } = await window.Sync.list(); const local = await allLocal(); const byId = new Map(local.map(s => [s.id, s]));
-    for (const r of sheets) { const l = byId.get(r.id); if (!l || (r.updated || 0) > (l.updated || 0)) { const { sheet } = await window.Sync.get(r.id); if (sheet) await putLocal(sheet); } }
-    const remote = new Map(sheets.map(r => [r.id, r]));
-    for (const l of local) { const r = remote.get(l.id); if (!r || (l.updated || 0) > (r.updated || 0)) await window.Sync.put(l); }
-    setNet('Synced');
-  } catch (e) { setNet('Offline'); }
-}
+async function saveSheet(sh) { sh.updated = Date.now(); await putLocal(sh); }
 
 // ---------- navigation ----------
 const stack = [];
@@ -325,18 +307,6 @@ function runQuiz(sh, qs, mode) {
   draw();
 }
 
-// ---------- backup ----------
-async function backup() {
-  const data = JSON.stringify({ app: 'study-app', saved: Date.now(), sheets: await allLocal() });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = 'study-sheets-backup.json'; a.click();
-}
-$('#restore').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const j = JSON.parse(await f.text()); for (const s of (j.sheets || [])) if (s && s.id) await putLocal(s); toast('Restored ' + (j.sheets || []).length + ' sheets'); home(); }
-  catch (err) { toast('That file is not a Study App backup'); }
-};
-
-
 // ---------- study karaoke ----------
 let karaoke = null;
 function karaokeBounce(w, t) {
@@ -448,4 +418,4 @@ async function renderKaraoke() {
 
 // ---------- start ----------
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-(async () => { history.replaceState({ n: 0 }, ''); await loadBundled(); home(); pullSync().then(() => { if (stack.length === 1) renderHome(); }); })();
+(async () => { history.replaceState({ n: 0 }, ''); await loadBundled(); home();  })();
