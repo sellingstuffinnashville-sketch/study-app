@@ -184,7 +184,7 @@ function renderSheet(sh) {
     '<p class="mut">' + (sh.facts || []).length + ' facts' + ((sh.questions || []).length ? ' and ' + sh.questions.length + ' extra questions' : '') + '</p>' +
     (n ? '<div class="modes">' + MODES.map(m => '<button class="mode gifbtn" data-m="' + m[0] + '" aria-label="' + esc(m[2]) + '"><img alt="' + esc(m[2]) + '" src="buttons/' + m[4] + '"></button>').join('') + '</div>'
       : '<div class="card">This sheet has no facts yet. Add some to study it.</div>') +
-    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open gifbtn" id="b-karaoke" aria-label="Study karaoke"><img alt="Study karaoke" src="buttons/study_karaoke.gif?v=33"></button>' : '');
+    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open gifbtn" id="b-karaoke" aria-label="Study karaoke"><img alt="Study karaoke" src="buttons/study_karaoke.gif?v=34"></button>' : '');
   main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => startMode(sh, b.dataset.m));
   const k = $('#b-karaoke'); if (k) k.onclick = () => { karaokeSheet = sh.id; go(() => renderKaraokeList(), 'Study karaoke'); };
 }
@@ -381,17 +381,20 @@ function flipSound() {
 function runQuiz(sh, qs, mode, count) {
   count = count || 10;
   let i = 0, right = 0; const missed = [];
+  const duckSess = window.Duck ? window.Duck.session() : null; let qStart = 0;
+  const qKey = q => (sh.id || '') + '|' + q.type + '|' + (q.type === 'match' ? q.pairs.map(p => p.term).join('~') : (q.q || q.statement || '') + '|' + (q.proposed || q.term || '') + '|' + (q.answer != null ? q.answer : ''));
+  const reward = (q, ok) => { try { if (window.Duck) window.Duck.answer(duckSess, qKey(q), ok, performance.now() - qStart); } catch (e) {} };
   const next = () => { i++; i < qs.length ? draw() : done(); };
   const head = () => '<div class="prog"><div style="width:' + (i / qs.length * 100) + '%"></div></div><p class="mut">Question ' + (i + 1) + ' of ' + qs.length + '</p>';
   const nextBtn = '<button class="btn" id="b-next">Next</button>';
   function draw() {
-    const q = qs[i];
+    const q = qs[i]; qStart = performance.now();
     if (q.type === 'mc') {
       main.innerHTML = head() + '<div class="q">' + esc(q.q) + '</div><div class="choices">' + q.options.map((o, k) => '<button class="opt" data-k="' + k + '">' + esc(o) + '</button>').join('') + '</div><div id="after"></div>';
       main.querySelectorAll('.opt').forEach(b => b.onclick = () => {
         const pick = q.options[+b.dataset.k], ok = pick === q.answer;
         main.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (q.options[+x.dataset.k] === q.answer) x.classList.add('right'); });
-        sound(ok);
+        sound(ok); reward(q, ok);
         if (!ok) { b.classList.add('wrong'); missed.push(q); } else right++;
         $('#after').innerHTML = (q.context ? '<div class="fb close">' + esc(q.context) + '</div>' : '') + nextBtn; $('#b-next').onclick = next;
       });
@@ -401,7 +404,7 @@ function runQuiz(sh, qs, mode, count) {
       main.querySelectorAll('.opt').forEach(b => b.onclick = () => {
         const ok = (b.dataset.v === '1') === q.answer;
         main.querySelectorAll('.opt').forEach(x => { x.disabled = true; if ((x.dataset.v === '1') === q.answer) x.classList.add('right'); });
-        sound(ok);
+        sound(ok); reward(q, ok);
         if (ok) right++; else { b.classList.add('wrong'); missed.push(q); }
         $('#after').innerHTML = (q.answer ? '<div class="fb ok">True.</div>' : '<div class="fb bad">False. The answer is ' + esc(q.correct) + '.</div>') + (q.context ? '<div class="fb close">' + esc(q.context) + '</div>' : '') + nextBtn; $('#b-next').onclick = next;
       });
@@ -414,7 +417,7 @@ function runQuiz(sh, qs, mode, count) {
         const fb = r.result === 'exact' ? '<div class="fb ok">✅ Correct!</div>'
           : r.result === 'close' ? '<div class="fb close">✅ Correct! Watch the spelling: <b>' + esc(q.answer) + '</b></div>'
           : '<div class="fb bad">❌ Not quite. The answer is <b>' + esc(q.answer) + '</b></div>';
-        sound(r.result !== 'wrong');
+        sound(r.result !== 'wrong'); reward(q, r.result !== 'wrong');
         if (r.result === 'wrong') missed.push(q); else right++;
         $('#after').innerHTML = fb + (q.context ? '<div class="fb close">' + esc(q.context) + '</div>' : '') + nextBtn; $('#b-next').onclick = next; $('#b-next').focus();
       };
@@ -435,7 +438,7 @@ function runQuiz(sh, qs, mode, count) {
       main.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
         if (!sel || b.classList.contains('done')) return;
         if (sel.dataset.l === b.dataset.r) { sound(true); sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel = null; done++;
-          if (done === pairs.length) { const ok = mistakes === 0; if (ok) right++; else missed.push(q);
+          if (done === pairs.length) { const ok = mistakes === 0; reward(q, ok); if (ok) right++; else missed.push(q);
             $('#after').innerHTML = '<div class="fb ' + (ok ? 'ok">✅ All matched!' : 'close">All matched with ' + mistakes + ' miss' + (mistakes > 1 ? 'es' : '')) + '</div>' + nextBtn; $('#b-next').onclick = next; }
         } else { sound(false); mistakes++; b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 500); }
       });
