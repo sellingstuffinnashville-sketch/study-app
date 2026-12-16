@@ -60,37 +60,37 @@
     { id: 'galaxy', name: 'Galaxy duck', price: 350, c: { H: '#3b2a8f', F: '#7a4de0', B: '#2b1f6b', W: '#58e0ff', Y: '#ff6ad5', L: '#ff6ad5' } },
     { id: 'golden', name: 'Golden duck', price: 500, c: { H: '#f2b51d', F: '#ffd85a', B: '#e0a010', W: '#fff1a8', Y: '#c0571a', L: '#c0571a' } }
   ];
-  // Accessories. Each is a pixel overlay at x,y on the same 24x28 grid as the duck.
+  // Accessories. Each is a shaded pixel-art PNG in acc/ drawn at [x, y] in duck source pixels (198 wide, PAD_TOP added on top).
+  // Positions come from the art build (art/build.py) so hats sit on the head, glasses on the eye and scarves on the neck.
   const ITEMS = [
-    { id: 'tophat', slot: 'hat', name: 'Top hat', price: 60, x: 14, y: 0, p: { K: '#141018', T: '#26202e', R: '#d23b3b' },
-      g: ['..KKKKK..', '..KTTTK..', '..KTTTK..', '..KRRRK..', 'KKKKKKKKK'] },
-    { id: 'party', slot: 'hat', name: 'Party hat', price: 40, x: 17, y: 0, p: { K: '#141018', P: '#ff4fa3', Q: '#4fd1ff', S: '#ffe14f' },
-      g: ['..S..', '.KPK.', '.KQK.', 'KPPPK', 'KQQQK'] },
-    { id: 'crown', slot: 'hat', name: 'Crown', price: 120, x: 15, y: 0, p: { G: '#ffcc22', D: '#b8860b', R: '#e0303a', B: '#3a7bff' },
-      g: ['G..G..G', 'GG.G.GG', 'GGGGGGG', 'DRDBDRD'] },
-    { id: 'beanie', slot: 'hat', name: 'Beanie', price: 50, x: 15, y: 0, p: { K: '#141018', N: '#3a7bff', M: '#ffffff', P: '#ffffff' },
-      g: ['...P...', '..KKK..', '.KNNNK.', 'KNNNNNK', 'KMMMMMK'] },
-    { id: 'headbow', slot: 'hat', name: 'Pink bow', price: 35, x: 15, y: 1, p: { K: '#7a1f4a', P: '#ff6fb5', L: '#ffb3d9' },
-      g: ['PP.PP', 'PLKLP', 'PPKPP', 'P...P'] },
-    { id: 'glasses', slot: 'eyes', name: 'Round glasses', price: 40, x: 13, y: 12, p: { G: '#fff4c2', D: '#c8962e' },
-      g: ['.GGGGG....GGGGG..', 'GG...GG..GG...GG.', 'G.....GGGG.....G.', 'G.....G..G.....G.', 'G.....GGGG.....G.', 'GG...GG..GG...GG.', '.GGGGG....GGGGG..'] },
-    { id: 'shades', slot: 'eyes', name: 'Sunglasses', price: 60, x: 13, y: 12, p: { S: '#101014', w: '#9fe7ff', K: '#050508' },
-      g: ['KKKKKKK..KKKKKKK.', 'KSwSSSSKKKSSSSSSK', 'KSSSSSSKKKSSSSSSK', 'KSSSSSS..KSSSSSSK', '.KSSSSK...KSSSSK.', '..KKKK.....KKKK..'] },
-    { id: 'scarf', slot: 'neck', name: 'Scarf', price: 45, x: 12, y: 20, p: { R: '#e0303a', w: '#ffffff' },
-      g: ['.RRRRRR', 'RRwRRwR', '.RRRRRRR', '..RR', '..Rw'] },
-    { id: 'bowtie', slot: 'neck', name: 'Bow tie', price: 35, x: 13, y: 21, p: { R: '#e0303a', K: '#6a0f14' },
-      g: ['RR.RR', 'RRKRR', 'RR.RR'] }
+    { id: 'tophat', slot: 'hat', name: 'Top hat', price: 60 },
+    { id: 'party', slot: 'hat', name: 'Party hat', price: 40 },
+    { id: 'crown', slot: 'hat', name: 'Crown', price: 120 },
+    { id: 'beanie', slot: 'hat', name: 'Beanie', price: 50 },
+    { id: 'headbow', slot: 'hat', name: 'Pink bow', price: 35 },
+    { id: 'glasses', slot: 'eyes', name: 'Round glasses', price: 40 },
+    { id: 'shades', slot: 'eyes', name: 'Sunglasses', price: 60 },
+    { id: 'scarf', slot: 'neck', name: 'Scarf', price: 45 },
+    { id: 'bowtie', slot: 'neck', name: 'Bow tie', price: 35 },
+    { id: 'tricorn', slot: 'hat', name: 'Tricorn hat', special: true },
+    { id: 'redscarf', slot: 'neck', name: 'Red Scarf', special: true }
   ];
+  const ACC_POS = {"tophat": [32, 35, 52, 45], "tricorn": [23, 49, 66, 33], "party": [44, 27, 32, 48], "crown": [37, 38, 42, 38], "beanie": [31, 27, 56, 65], "headbow": [59, 58, 30, 30], "glasses": [17, 72, 54, 26], "shades": [15, 76, 50, 23], "scarf": [39, 120, 50, 59], "bowtie": [41, 132, 26, 17], "redscarf": [38, 121, 50, 53]};
+  // Special edition items. One row per study sheet: mastering every question on that sheet unlocks its items.
+  // To add one for a new sheet: add the art to acc/, a row in ITEMS with special: true, its spot in ACC_POS and a row here.
+  const SPECIALS = [
+    { item: 'tricorn', sheet: 'chapter-7-confederation-and-constitution', sheetName: 'History Chapter 7' },
+    { item: 'redscarf', sheet: 'literature-unit-4-study-guide', sheetName: 'Literature Unit 4' }
+  ];
+  const accImg = {};
+  ITEMS.forEach(it => { const im = new Image(); im.onload = () => { refreshBar(); if (panel) render(); }; im.src = 'acc/' + it.id + '.png?v=41'; accImg[it.id] = im; });
   const TREATS = [
-    { id: 'bread', name: 'Bread', price: 10, xp: 15, boost: 0, info: '+15 XP', p: { K: '#5a3510', C: '#e0a05a', D: '#f6d39a' },
-      g: ['.KKKK.', 'KCCCCK', 'KDDDDK', 'KDDDDK', 'KDDDDK', '.KKKK.'] },
-    { id: 'corn', name: 'Corn', price: 20, xp: 5, boost: 10, info: '2x XP for 10 min', p: { K: '#3d5a10', Y: '#ffd23f', G: '#58b830' },
-      g: ['..YY..', '.YYYY.', '.YYYY.', '.YYYY.', 'G.YY.G', '.GGGG.'] },
-    { id: 'berries', name: 'Berries', price: 25, xp: 40, boost: 0, info: '+40 XP', p: { R: '#d6204a', w: '#ff9ab5', G: '#3a9a30' },
-      g: ['..GG..', '.RR.RR', 'RwRRwR', 'RRRRRR', '.RRRR.', '..RR..'] },
-    { id: 'worm', name: 'Golden worm', price: 60, xp: 50, boost: 30, info: '+50 XP and 2x XP for 30 min', p: { G: '#ffcc22', D: '#b8860b', k: '#141018' },
-      g: ['....GG', '...GkG', '..GGD.', '.GDG..', 'GDG...', 'GG....'] }
+    { id: 'bread', name: 'Bread', price: 10, xp: 15, boost: 0, info: '+15 XP' },
+    { id: 'corn', name: 'Corn', price: 20, xp: 5, boost: 10, info: '2x XP for 10 min' },
+    { id: 'berries', name: 'Berries', price: 25, xp: 40, boost: 0, info: '+40 XP' },
+    { id: 'worm', name: 'Golden worm', price: 60, xp: 50, boost: 30, info: '+50 XP and 2x XP for 30 min' }
   ];
+  const treatImg = (t, cls) => { const im = new Image(); im.className = 'px treat-img' + (cls ? ' ' + cls : ''); im.alt = ''; im.src = 'acc/treat-' + t.id + '.png?v=41'; return im; };
   const COLORS = ['#2a2530', '#f4f6fb', '#ffd23f', '#9a7b5c', '#1f8a4c', '#3a7bff', '#7a4de0', '#ff6fb5', '#d8383c', '#ff7a1a', '#58e0ff', '#e0a010'];
   const PARTS = [['B', 'Body'], ['H', 'Head'], ['F', 'Face'], ['W', 'Wing'], ['Y', 'Bill']];
   const SIZES = [['s', 'Small', 1], ['m', 'Medium', 2], ['l', 'Large', 3]];
@@ -143,71 +143,78 @@
   const art = new Image();
   let artReady = false, artPixels = null;
   const tintCache = {};
-  art.onload = () => {
-    const off = document.createElement('canvas');
-    off.width = ART_W; off.height = ART_H;
-    const octx = off.getContext('2d');
-    octx.drawImage(art, 0, 0);
-    artPixels = octx.getImageData(0, 0, ART_W, ART_H);
-    artReady = true;
-    refreshBar();
-    if (panel) render();
-  };
-  art.src = 'duck-muscovy.png?v=40';
+  // Part mask: duck-mask.png has one red value per part (id * 20). 1 outline, 2 bill, 3 face, 4 head, 5 white neck,
+  // 6 wing, 7 tail, 8 body, 9 feet, 10 eye whites.
+  const mask = new Image();
+  let maskIds = null, distHead = null, distBody = null;
+  const pixelsOf = img => { const off = document.createElement('canvas'); off.width = ART_W; off.height = ART_H; const o = off.getContext('2d'); o.drawImage(img, 0, 0); return o.getImageData(0, 0, ART_W, ART_H); };
+  // Distance (in pixels) from every pixel to the nearest pixel of one part. Used to blend head and body colors.
+  function distTo(ids, part) {
+    const N = ART_W * ART_H, d = new Float32Array(N).fill(1e9), q = new Int32Array(N); let h = 0, t = 0;
+    for (let p = 0; p < N; p++) if (ids[p] === part) { d[p] = 0; q[t++] = p; }
+    while (h < t) { const p = q[h++], x = p % ART_W, y = (p / ART_W) | 0, nd = d[p] + 1;
+      if (x > 0 && d[p - 1] > nd) { d[p - 1] = nd; q[t++] = p - 1; }
+      if (x < ART_W - 1 && d[p + 1] > nd) { d[p + 1] = nd; q[t++] = p + 1; }
+      if (y > 0 && d[p - ART_W] > nd) { d[p - ART_W] = nd; q[t++] = p - ART_W; }
+      if (y < ART_H - 1 && d[p + ART_W] > nd) { d[p + ART_W] = nd; q[t++] = p + ART_W; } }
+    return d;
+  }
+  let artLoaded = false, maskLoaded = false;
+  function bothReady() {
+    if (!artLoaded || !maskLoaded) return;
+    artPixels = pixelsOf(art);
+    const m = pixelsOf(mask).data; maskIds = new Uint8Array(ART_W * ART_H);
+    for (let p = 0; p < ART_W * ART_H; p++) maskIds[p] = m[p * 4 + 3] > 127 ? Math.round(m[p * 4] / 20) : 0;
+    distHead = distTo(maskIds, 4); distBody = distTo(maskIds, 8);
+    artReady = true; refreshBar(); if (panel) render();
+  }
+  art.onload = () => { artLoaded = true; bothReady(); };
+  mask.onload = () => { maskLoaded = true; bothReady(); };
+  art.src = 'duck-muscovy.png?v=41';
+  mask.src = 'duck-mask.png?v=41';
   function hexRgb(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
-  function isEdge(data, x, y) {
-    const a = (xx, yy) => xx < 0 || yy < 0 || xx >= ART_W || yy >= ART_H || data[(yy * ART_W + xx) * 4 + 3] < 20;
-    return a(x + 1, y) || a(x - 1, y) || a(x, y + 1) || a(x, y - 1);
-  }
-  function regionOf(data, x, y) {
-    const i = (y * ART_W + x) * 4, r = data[i], g = data[i + 1], b = data[i + 2];
-    const mx = Math.max(r, g, b);
-    if (isEdge(data, x, y) && mx < 70) return 'K';
-    if (x >= 112 && y >= 64 && y <= 106 && r > 90 && r > g + 10) return 'Y';
-    if (r > 140 && g > 70 && g < 215 && b < 145 && r > b + 40 && g > b + 15 && !(r > 205 && g > 155 && b > 140)) return 'G';
-    if (r > 185 && g > 175 && b > 160) return 'W';
-    if (r > 135 && g > 125 && b > 115 && Math.abs(r - g) < 45 && Math.abs(g - b) < 45) return 'W';
-    if (r > 75 && r > g + 28 && r > b + 22 && g < 155) return 'F';
-    if (r > 145 && g > 75 && b > 75 && r > g + 12) return 'Y';
-    return y < ART_H * 0.50 ? 'H' : 'B';
-  }
+  const BLEND = 7; // head and body colors fade into each other over this many pixels
   function tintedArt(id, d) {
     const pal = paletteFor(d, id);
     const base = typeOf('muscovy').c;
+    const shop = id !== 'muscovy';
     const key = [id, pal.H, pal.B, pal.F, pal.W, pal.Y].join('|');
     if (tintCache[key]) return tintCache[key];
     const src = artPixels.data;
     const out = new ImageData(ART_W, ART_H);
     const dst = out.data;
-    const want = { H: pal.H, B: pal.B, F: pal.F, W: pal.W, Y: pal.Y };
-    const orig = { H: base.H, B: base.B, F: base.F, W: base.W, Y: base.Y };
+    // Which palette color each mask part takes. Shop ducks also recolor the white neck (wing color) and feet (body color).
+    const PART = { 2: 'Y', 3: 'F', 4: 'H', 6: 'W', 7: 'W', 8: 'B' };
+    if (shop) { PART[5] = 'W'; PART[9] = 'B'; }
     const changed = {};
-    ['H', 'B', 'F', 'W', 'Y'].forEach(k => { changed[k] = want[k].toLowerCase() !== orig[k].toLowerCase(); });
-    const sums = { H: 0, B: 0, F: 0, W: 0, Y: 0 }, counts = { H: 0, B: 0, F: 0, W: 0, Y: 0 };
-    const regions = new Array(ART_W * ART_H);
-    for (let y = 0; y < ART_H; y++) for (let x = 0; x < ART_W; x++) {
-      const p = y * ART_W + x, i = p * 4;
-      if (src[i + 3] < 20) continue;
-      const reg = regionOf(src, x, y);
-      regions[p] = reg;
-      if (sums[reg] != null) {
-        sums[reg] += (src[i] + src[i + 1] + src[i + 2]) / 3;
-        counts[reg]++;
-      }
-    }
-    const avg = {};
-    ['H', 'B', 'F', 'W', 'Y'].forEach(k => { avg[k] = counts[k] ? sums[k] / counts[k] : 40; });
+    ['H', 'B', 'F', 'W', 'Y'].forEach(k => { changed[k] = pal[k].toLowerCase() !== base[k].toLowerCase(); });
+    const sums = {}, counts = {};
+    for (let p = 0; p < ART_W * ART_H; p++) { const id2 = maskIds[p]; if (!PART[id2]) continue; const i = p * 4; sums[id2] = (sums[id2] || 0) + (src[i] + src[i + 1] + src[i + 2]) / 3; counts[id2] = (counts[id2] || 0) + 1; }
+    const tint = (p, part, idp) => {
+      const i = p * 4, k = PART[idp] ? idp : part;
+      if (!(shop && (idp === 5 || idp === 9)) && !changed[PART[k]]) return [src[i], src[i + 1], src[i + 2]];
+      const lum = (src[i] + src[i + 1] + src[i + 2]) / 3, avg = counts[k] ? sums[k] / counts[k] : 40;
+      const f = Math.max(0.25, Math.min(1.55, lum / Math.max(8, avg)));
+      const t = hexRgb(pal[PART[k]]);
+      return [Math.min(255, Math.round(t[0] * f)), Math.min(255, Math.round(t[1] * f)), Math.min(255, Math.round(t[2] * f))];
+    };
+    const blend = changed.H || changed.B;
     for (let p = 0; p < ART_W * ART_H; p++) {
       const i = p * 4;
       dst[i] = src[i]; dst[i + 1] = src[i + 1]; dst[i + 2] = src[i + 2]; dst[i + 3] = src[i + 3];
-      const reg = regions[p];
-      if (!reg || reg === 'K' || reg === 'G' || !changed[reg]) continue;
-      const lum = (src[i] + src[i + 1] + src[i + 2]) / 3;
-      const f = Math.max(0.25, Math.min(1.55, lum / Math.max(8, avg[reg])));
-      const t = hexRgb(want[reg]);
-      dst[i] = Math.min(255, Math.round(t[0] * f));
-      dst[i + 1] = Math.min(255, Math.round(t[1] * f));
-      dst[i + 2] = Math.min(255, Math.round(t[2] * f));
+      const idp = maskIds[p];
+      if (src[i + 3] < 20 || !PART[idp]) continue;
+      let c = tint(p, idp, idp);
+      if (blend && (idp === 4 || idp === 8) && pal.H.toLowerCase() !== pal.B.toLowerCase()) {
+        // Near the head/body seam mix in the other part's color so there is no hard line.
+        const other = idp === 4 ? 8 : 4, dOther = idp === 4 ? distBody[p] : distHead[p];
+        if (dOther < BLEND) {
+          const w = 0.5 * (1 - dOther / BLEND);
+          const o = tint(p, other, other);
+          c = [0, 1, 2].map(j => Math.round(c[j] * (1 - w) + o[j] * w));
+        }
+      }
+      dst[i] = c[0]; dst[i + 1] = c[1]; dst[i + 2] = c[2];
     }
     const c = document.createElement('canvas');
     c.width = ART_W; c.height = ART_H;
@@ -218,12 +225,6 @@
   function paintCell(ctx, rows, pal, ox, oy, cell) {
     rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const ch = row[x]; if (ch === '.' || ch === ' ' || !pal[ch]) continue; ctx.fillStyle = pal[ch]; ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell); } });
   }
-  // Accessory anchors in source pixels of the button duck. Hat cell is 8, glasses 6, neck 8.
-  const ACC_POS = {
-    tophat: [58, 22, 8], party: [72, 18, 8], crown: [64, 30, 8], beanie: [62, 24, 8], headbow: [68, 30, 8],
-    glasses: [54, 88, 6], shades: [54, 90, 6],
-    scarf: [52, 150, 8], bowtie: [64, 154, 8]
-  };
   function drawDuck(cv, opt) {
     opt = opt || {};
     const id = opt.id || S.active, d = opt.duck || S.ducks[id] || { colors: {} }, s = opt.scale || 3;
@@ -237,11 +238,11 @@
     src.width = srcW; src.height = srcH;
     const sctx = src.getContext('2d'); sctx.imageSmoothingEnabled = false;
     sctx.drawImage(tintedArt(id, d), 0, PAD_TOP);
-    ['hat', 'neck', 'eyes'].forEach(slot => {
+    ['neck', 'eyes', 'hat'].forEach(slot => {
       const it = ITEMS.find(i => i.id === wear[slot]);
-      if (!it) return;
-      const pos = ACC_POS[it.id] || [70, 8, 8];
-      paintCell(sctx, it.g, it.p, pos[0], pos[1], pos[2]);
+      const im = it && accImg[it.id], pos = it && ACC_POS[it.id];
+      if (!im || !pos || !im.complete || !im.naturalWidth) return;
+      sctx.drawImage(im, pos[0], pos[1], pos[2], pos[3]);
     });
     ctx.drawImage(src, 0, 0, srcW, srcH, 0, 0, cv.width, cv.height);
     return cv;
@@ -307,9 +308,12 @@
   }
   function session() { return { seen: new Set(), earned: 0 }; }
   // Called after every graded answer. ok = right, ms = how long the answer took.
-  function answer(sess, key, ok, ms) {
+  // level = mastery level before this answer (0 Unknown ... 4 Mastered), when the question has one.
+  // Mastered questions pay 2 coins, Needs Review pays 8 and the rest pay 5.
+  function answer(sess, key, ok, ms, level) {
     const st = S.stats[key] || (S.stats[key] = { r: 0, w: 0, streak: 0 });
-    const mastered = st.streak >= 3, missedBefore = st.w > 0 && !mastered;
+    const hasLevel = typeof level === 'number';
+    const mastered = hasLevel ? level === 4 : st.streak >= 3, missedBefore = hasLevel ? level === 1 : st.w > 0 && !mastered;
     if (!ok) { st.w++; st.streak = 0; save(); return { coins: 0, why: 'wrong' }; }
     st.r++; st.streak++;
     let coins = 0, why = '';
@@ -349,8 +353,10 @@
     const body = panel.querySelector('#dp-body'); body.innerHTML = '';
     ({ duck: renderDuck, shop: renderShop, ducks: renderDucks, style: renderStyle })[tab](body);
   }
-  function stage(body, scale) {
-    const st = mk('div', 'dp-stage'); const cv = mk('canvas', 'px dp-big'); drawDuck(cv, { scale: scale || 4 }); st.append(cv); body.append(st); return st;
+  // The pond stage shows the duck at its chosen size: Small, Medium or Large.
+  function stage(body) {
+    const sz = ({ s: 2, m: 3, l: 4 })[cur().size || 'm'] || 3;
+    const st = mk('div', 'dp-stage'); st.dataset.size = cur().size || 'm'; const cv = mk('canvas', 'px dp-big'); drawDuck(cv, { scale: sz }); st.append(cv); body.append(st); return st;
   }
   function renderDuck(body) {
     const d = cur(), L = levelOf(d.xp), lo = need(L), hi = need(L + 1);
@@ -363,7 +369,7 @@
     if (!have.length) body.append(mk('p', 'dp-note', 'No treats yet. Buy some in the Shop.'));
     const g = mk('div', 'dp-grid'); body.append(g);
     have.forEach(t => {
-      const b = mk('button', 'dp-item'); b.dataset.feed = t.id; b.append(drawGrid(mk('canvas', 'px'), t.g, t.p, 6));
+      const b = mk('button', 'dp-item'); b.dataset.feed = t.id; b.append(treatImg(t));
       b.append(mk('span', '', esc(t.name) + '<small>x' + S.treats[t.id] + ' · ' + esc(t.info) + '</small>'));
       b.onclick = () => feed(t.id); g.append(b);
     });
@@ -375,7 +381,7 @@
     addXp(t.xp); save();
     const st = panel && panel.querySelector('.dp-stage');
     if (st) {
-      const tc = drawGrid(mk('canvas', 'px dp-treat'), t.g, t.p, 6); st.append(tc);
+      const tc = treatImg(t, 'dp-treat'); st.append(tc);
       setTimeout(() => { quack(); const big = st.querySelector('.dp-big'); anim(big, 'wiggle', 900); for (let i = 0; i < 3; i++) { const h = mk('i', 'dp-heart'); h.style.left = (40 + i * 12) + '%'; h.style.animationDelay = (i * 0.12) + 's'; st.append(h); setTimeout(() => h.remove(), 1400); } }, 650);
       setTimeout(() => tc.remove(), 900);
     } else quack();
@@ -390,14 +396,14 @@
     body.append(mk('h4', '', 'Treats'));
     let g = mk('div', 'dp-grid'); body.append(g);
     TREATS.forEach(t => {
-      const b = mk('button', 'dp-item'); b.dataset.buyTreat = t.id; b.append(drawGrid(mk('canvas', 'px'), t.g, t.p, 6));
+      const b = mk('button', 'dp-item'); b.dataset.buyTreat = t.id; b.append(treatImg(t));
       b.append(mk('span', '', esc(t.name) + '<small>' + esc(t.info) + (S.treats[t.id] ? ' · have ' + S.treats[t.id] : '') + '</small><em>' + t.price + ' coins</em>'));
       b.onclick = () => buy(t.price, () => { S.treats[t.id] = (S.treats[t.id] || 0) + 1; floatPanel(t.name + ' added. Feed it in My duck.'); });
       g.append(b);
     });
     [['hat', 'Hats and bows'], ['eyes', 'Glasses'], ['neck', 'Scarves and ties']].forEach(([slot, title]) => {
       body.append(mk('h4', '', title)); g = mk('div', 'dp-grid'); body.append(g);
-      ITEMS.filter(i => i.slot === slot).forEach(it => {
+      ITEMS.filter(i => i.slot === slot && !i.special).forEach(it => {
         const own = S.items.includes(it.id), on = S.wear[slot] === it.id;
         const b = mk('button', 'dp-item' + (on ? ' on' : '')); b.dataset.item = it.id;
         b.append(drawDuck(mk('canvas', 'px'), { scale: 2, wear: { [slot]: it.id } }));
@@ -409,6 +415,27 @@
         };
         g.append(b);
       });
+    });
+    body.append(mk('h4', 'dp-special-h', 'Special edition'));
+    g = mk('div', 'dp-grid'); body.append(g);
+    SPECIALS.forEach(sp => {
+      const it = ITEMS.find(i => i.id === sp.item); if (!it) return;
+      const slot = it.slot, own = S.items.includes(it.id), on = S.wear[slot] === it.id;
+      const b = mk('button', 'dp-item special' + (on ? ' on' : '') + (own ? '' : ' locked')); b.dataset.item = it.id;
+      b.append(drawDuck(mk('canvas', 'px'), { scale: 2, wear: { [slot]: it.id } }));
+      let txt = esc(it.name) + '<small>Special edition · ' + esc(sp.sheetName) + '</small>';
+      if (own) txt += '<em>' + (on ? 'Wearing' : 'Put on') + '</em>';
+      else {
+        const st = window.Mastery ? window.Mastery.stats(sp.sheet) : { mastered: 0, total: 0 };
+        txt += '<small class="dp-lock">Master ' + esc(sp.sheetName) + ' to unlock</small><span class="dp-mprog"><i style="width:' + (st.total ? Math.round(st.mastered / st.total * 100) : 0) + '%"></i></span><small>' + st.mastered + ' / ' + st.total + ' mastered</small>';
+      }
+      b.append(mk('span', '', txt));
+      b.onclick = () => {
+        if (!own) { floatPanel('Master ' + sp.sheetName + ' to unlock'); return; }
+        if (on) delete S.wear[slot]; else { S.wear[slot] = it.id; quack(); }
+        save(); render(); refreshBar();
+      };
+      g.append(b);
     });
     body.append(mk('p', 'dp-note', 'Tap something you are wearing to take it off.'));
   }
@@ -430,7 +457,7 @@
   }
   function renderStyle(body) {
     const d = cur();
-    stage(body, 4);
+    stage(body);
     const nm = mk('label', 'dp-field', 'Name <input id="dp-nameinp" maxlength="14" autocomplete="off" value="' + esc(d.name || '') + '">');
     body.append(nm);
     const inp = nm.querySelector('input');
@@ -448,7 +475,34 @@
   }
 
 
-  function init() { load(); buildBar(); setInterval(() => { if (bar) refreshBar(); }, 60000); }
-  window.Duck = { init, session, answer, open: openPanel, close: closePanel, refresh: refreshBar, _state: () => S, _reset: () => { S = fresh(); save(); refreshBar(); } };
+  // Unlock a sheet's special edition items once every question on that sheet is Mastered. Kept even if mastery is reset later.
+  function checkSpecials(sheetId) {
+    if (!window.Mastery) return [];
+    const got = [];
+    SPECIALS.forEach(sp => {
+      if (sheetId && sp.sheet !== sheetId) return;
+      if (S.items.includes(sp.item)) return;
+      const st = window.Mastery.stats(sp.sheet);
+      if (!st.all) return;
+      S.items.push(sp.item); S.unlocked = S.unlocked || {}; S.unlocked[sp.item] = Date.now(); got.push(sp);
+    });
+    if (got.length) {
+      save(); refreshBar();
+      got.forEach((sp, n) => setTimeout(() => {
+        const it = ITEMS.find(i => i.id === sp.item);
+        levelSfx(); floatText('Unlocked: ' + it.name + '!', 'lvl'); anim(bar && bar.querySelector('.db-duck'), 'hop', 900);
+        celebrate(it, sp);
+      }, 600 + n * 1800));
+    }
+    return got;
+  }
+  function celebrate(it, sp) {
+    const c = mk('div', 'unlock-pop', '<b>Special edition unlocked!</b><span>' + esc(it.name) + '</span><small>You mastered ' + esc(sp.sheetName) + '. Find it in the Shop.</small>');
+    const cv = drawDuck(mk('canvas', 'px'), { scale: 2, wear: { [it.slot]: it.id } }); c.insertBefore(cv, c.firstChild);
+    c.onclick = () => c.remove(); document.body.append(c); setTimeout(() => c.remove(), 4200);
+  }
+
+  function init() { load(); buildBar(); setInterval(() => { if (bar) refreshBar(); }, 60000); setTimeout(() => checkSpecials(), 1500); }
+  window.Duck = { init, session, answer, checkSpecials, open: openPanel, close: closePanel, refresh: refreshBar, _state: () => S, _reset: () => { S = fresh(); save(); refreshBar(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

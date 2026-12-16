@@ -1,6 +1,8 @@
 // Study App. Phone web app on GitHub Pages. Study sheets (photos or PDF scans) are read on the phone, checked by the
 // user, turned into facts and studied six ways. Data lives in IndexedDB on the phone; Sheets are added from chat.
 'use strict';
+// App version shown under the title on the home screen. Small fixes bump the second number and big changes bump the first.
+const APP_VERSION = '1.1';
 const $ = s => document.querySelector(s);
 const main = $('#main');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -85,9 +87,18 @@ const HOME_SHEETS = [
 async function renderHome() {
   let sheets = await allSheets();
   if (!sheets.length) sheets = HOME_SHEETS.map(s => ({ id: s.id, label: s.label, facts: new Array(s.facts), source: 'bundled' }));
-  main.innerHTML = '<h2>My study sheets</h2>' +
-    sheets.map(s => '<a class="sheet" href="?sheet=' + encodeURIComponent(s.id) + '" data-id="' + esc(s.id) + '">' + sheetIcon(s) +
-      '<div><b>' + esc(s.label || 'Untitled sheet') + '</b><span>' + (s.facts || []).length + ' facts' + (s.source === 'bundled' ? ' · added from chat' : '') + '</span></div></a>').join('');
+  const M = window.Mastery;
+  main.innerHTML = '<p class="ver" id="ver">Version ' + esc(APP_VERSION) + '</p><h2>My study sheets</h2>' +
+    sheets.map(s => {
+      let mh = '';
+      if (M) {
+        if (s.facts && s.facts.length && s.facts[0]) M.register(s);
+        const st = M.stats(s.id);
+        mh = st.total ? '<div class="sheet-m">' + M.bar(st, 'small') + '<span class="sheet-mrow"><em>' + st.pct + '% mastered</em>' + M.tierBadge(st) + '</span></div>' : '';
+      }
+      return '<a class="sheet" href="?sheet=' + encodeURIComponent(s.id) + '" data-id="' + esc(s.id) + '">' + sheetIcon(s) +
+        '<div class="sheet-txt"><b>' + esc(s.label || 'Untitled sheet') + '</b><span>' + (s.facts || []).length + ' facts' + (s.source === 'bundled' ? ' · added from chat' : '') + '</span>' + mh + '</div></a>';
+    }).join('');
 }
 async function onFiles(list) {
   const files = Array.from(list || []); if (!files.length) return;
@@ -197,59 +208,64 @@ function renderSheet(sh) {
   const n = (sh.facts || []).length + (sh.questions || []).length;
   main.innerHTML = (sh.thumb ? '<img alt="" src="' + esc(sh.thumb) + '" style="width:100%;max-height:160px;object-fit:cover;border-radius:12px">' : '') +
     '<p class="mut">' + (sh.facts || []).length + ' facts' + ((sh.questions || []).length ? ' and ' + sh.questions.length + ' extra questions' : '') + '</p>' +
+    masteryPanel(sh) +
     (n ? '<div class="modes">' + MODES.map(m => '<button class="mode gifbtn" data-m="' + m[0] + '" aria-label="' + esc(m[2]) + '"><img alt="' + esc(m[2]) + '" src="buttons/' + m[4] + '"></button>').join('') + '</div>'
       : '<div class="card">This sheet has no facts yet. Add some to study it.</div>') +
-    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open gifbtn" id="b-karaoke" aria-label="Study karaoke"><img alt="Study karaoke" src="buttons/study_karaoke.gif?v=40"></button>' : '');
+    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open gifbtn" id="b-karaoke" aria-label="Study karaoke"><img alt="Study karaoke" src="buttons/study_karaoke.gif?v=41"></button>' : '');
   main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => startMode(sh, b.dataset.m));
+  const mr = $('#b-mreset');
+  if (mr) mr.onclick = () => { if (!confirm('Reset mastery for this sheet? Every question goes back to Unknown.')) return; window.Mastery.reset(sh.id); toast('Mastery reset'); renderSheet(sh); };
   const k = $('#b-karaoke'); if (k) k.onclick = () => { karaokeSheet = sh.id; go(() => renderKaraokeList(), 'Study karaoke'); };
 }
+// Mastery panel on the sheet screen: progress bar, count per level and a reset button.
+function masteryPanel(sh) {
+  const M = window.Mastery; if (!M) return '';
+  M.register(sh);
+  const st = M.stats(sh.id);
+  if (!st.total) return '';
+  return '<div class="mpanel" id="mpanel"><div class="mpanel-top"><b>Mastery</b><span>' + st.mastered + ' / ' + st.total + ' mastered</span>' + M.tierBadge(st) + '</div>' + M.bar(st) +
+    '<div class="mlegend">' + [4, 3, 2, 1, 0].map(l => '<span><i style="background:' + M.COLORS[l] + '"></i>' + esc(M.LEVELS[l]) + ' ' + st.counts[l] + '</span>').join('') + '</div>' +
+    '<button class="mreset" id="b-mreset" type="button">Reset mastery</button></div>';
+}
+const masteryOpts = sh => window.Mastery ? { order: facts => window.Mastery.order(sh.id, facts) } : undefined;
+function factCount(sh) { return (sh.facts || []).filter(f => f.term && f.def).length; }
+// Count choices for every mode: multiples of 10 below the sheet size, plus All.
+function countOptions(total) { const out = []; for (let n = 10; n < total; n += 10) out.push(n); return out; }
 function startMode(sh, mode) {
   const title = MODES.find(m => m[0] === mode)[2];
-  if (mode === 'flash') return go(() => renderFlashPick(sh), title);
-  if (mode === 'match' && (sh.facts || []).length < 2) return toast('Matching needs at least 2 facts');
-  if (mode === 'mixed') return go(() => renderMixedPick(sh), title);
-  const qs = window.Gen.build(sh, mode, 10);
-  if (!qs.length) return toast('Not enough facts for this yet');
-  go(() => runQuiz(sh, qs, mode, 10), title);
+  if (mode === 'match' && factCount(sh) < 2) return toast('Matching needs at least 2 facts');
+  go(() => renderCountPick(sh, mode), title);
 }
-function mixedCount(sh, all) {
-  const facts = (sh.facts || []).filter(f => f.term && f.def);
-  return all ? facts.length + 1 : 10;
-}
-function renderMixedPick(sh) {
-  const total = (sh.facts || []).filter(f => f.term && f.def).length;
-  main.innerHTML = '<h2>Mixed quiz</h2><p class="mut">How many questions?</p>' +
-    '<button class="btn" id="b-ten">10 questions</button>' +
-    '<button class="btn sec" id="b-allq">All questions</button>';
-  const start = all => {
-    const count = mixedCount(sh, all);
-    const qs = window.Gen.build(sh, 'mixed', count);
+function renderCountPick(sh, mode) {
+  const title = MODES.find(m => m[0] === mode)[2];
+  const total = mode === 'flash' ? (sh.facts || []).length : mode === 'mc' ? factCount(sh) + (sh.questions || []).length : factCount(sh);
+  const unit = mode === 'flash' ? 'cards' : mode === 'match' ? 'facts' : 'questions';
+  main.innerHTML = '<h2>' + esc(title) + '</h2><p class="mut">How many ' + (mode === 'flash' ? 'cards at a time' : unit) + '?</p>' +
+    countOptions(total).map(n => '<button class="btn" data-n="' + n + '">' + n + ' ' + unit + '</button>').join('') +
+    '<button class="btn sec" data-n="all">All ' + total + ' ' + unit + '</button>';
+  main.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
+    const all = b.dataset.n === 'all';
+    const n = all ? total : +b.dataset.n;
+    if (mode === 'flash') return go(() => renderFlash(sh, n), title);
+    const count = n;
+    const qs = window.Gen.build(sh, mode, count, masteryOpts(sh));
     if (!qs.length) return toast('Not enough facts for this yet');
-    go(() => runQuiz(sh, qs, 'mixed', count), 'Mixed quiz');
-  };
-  $('#b-ten').onclick = () => start(false);
-  $('#b-allq').onclick = () => start(true);
+    go(() => runQuiz(sh, qs, mode, count), title);
+  });
 }
 
 // ---------- flashcards ----------
-function renderFlashPick(sh) {
-  const total = (sh.facts || []).length;
-  const sizes = [10, 20, 30].filter(n => n < total);
-  main.innerHTML = '<h2>Flashcards</h2><p class="mut">How many cards at a time?</p>' +
-    sizes.map(n => '<button class="btn" data-n="' + n + '">' + n + ' cards</button>').join('') +
-    '<button class="btn sec" data-n="all">All cards</button>';
-  main.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
-    const n = b.dataset.n === 'all' ? total : +b.dataset.n;
-    go(() => renderFlash(sh, n), 'Flashcards');
-  });
-}
 function renderFlash(sh, count) {
   const pool = (sh.facts || []).slice();
   const size = Math.min(count || pool.length, pool.length);
-  let all = window.Gen.shuffle(pool.slice()).slice(0, size);
+  const M = window.Mastery;
+  const pickSet = () => window.Gen.shuffle((M ? M.order(sh.id, pool) : window.Gen.shuffle(pool.slice())).slice(0, size));
+  let all = pickSet();
   let deck = window.Gen.shuffle(all.slice());
   const resetDeck = () => { deck = window.Gen.shuffle(all.slice()); draw(); };
-  const anotherSet = () => { all = window.Gen.shuffle(pool.slice()).slice(0, size); deck = window.Gen.shuffle(all.slice()); draw(); };
+  const anotherSet = () => { all = pickSet(); deck = window.Gen.shuffle(all.slice()); draw(); };
+  const lvl = c => M ? M.get(sh.id, M.keyOf(c)) : 0;
+  const mark = (c, ok) => { if (!M) return; const r = M.record(sh.id, M.keyOf(c), ok); if (r.before !== r.after) toast(M.LEVELS[r.after]); };
   const topBar = () => '<div class="flash-top"><p class="mut">' + deck.length + ' left</p><button class="btn small sec" id="b-reset">Reset deck</button></div>';
   const draw = () => {
     if (!deck.length) {
@@ -258,17 +274,18 @@ function renderFlash(sh, count) {
         '<button class="btn sec" id="b-change">Change amount</button>';
       $('#b-reset').onclick = resetDeck;
       const next = $('#b-nextset'); if (next) next.onclick = anotherSet;
-      $('#b-change').onclick = () => go(() => renderFlashPick(sh), 'Flashcards');
+      $('#b-change').onclick = () => go(() => renderCountPick(sh, 'flash'), 'Flashcards');
       return;
     }
     const c = deck[0];
     main.innerHTML = topBar() +
-      '<div class="flash" id="fc"><div class="in"><div class="f"><span class="flash-tag">Question</span><div class="flash-text">' + esc(c.qa ? c.def : c.term) + '</div><span class="flash-hint">Tap to flip</span></div><div class="b"><span class="flash-tag">Answer</span><div class="flash-text">' + esc(c.qa ? c.term : c.def) + '</div>' + (c.context ? '<p class="flash-context">' + esc(c.context) + '</p>' : '') + '</div></div></div>' +
+      (M ? '<div class="mline">' + M.badge(lvl(c), 'flash-badge') + '</div>' : '') + '<div class="flash" id="fc"><div class="in"><div class="f"><span class="flash-tag">Question</span><div class="flash-text">' + esc(c.qa ? c.def : c.term) + '</div><span class="flash-hint">Tap to flip</span></div><div class="b"><span class="flash-tag">Answer</span><div class="flash-text">' + esc(c.qa ? c.term : c.def) + '</div>' + (c.context ? '<p class="flash-context">' + esc(c.context) + '</p>' : '') + '</div></div></div>' +
       '<div class="row"><button class="btn flash-reshuffle" id="b-no">Reshuffle</button><button class="btn ok" id="b-yes">Got it</button></div>';
     $('#b-reset').onclick = resetDeck;
     $('#fc').onclick = () => { $('#fc').classList.toggle('flip'); flipSound(); };
-    $('#b-yes').onclick = () => { deck.shift(); draw(); };
+    $('#b-yes').onclick = () => { mark(c, true); deck.shift(); draw(); };
     $('#b-no').onclick = () => {
+      mark(c, false);
       const card = deck.shift();
       if (!deck.length) deck.push(card);
       else {
@@ -398,9 +415,24 @@ function runQuiz(sh, qs, mode, count) {
   let i = 0, right = 0; const missed = [];
   const duckSess = window.Duck ? window.Duck.session() : null; let qStart = 0;
   const qKey = q => (sh.id || '') + '|' + q.type + '|' + (q.type === 'match' ? q.pairs.map(p => p.term).join('~') : (q.q || q.statement || '') + '|' + (q.proposed || q.term || '') + '|' + (q.answer != null ? q.answer : ''));
-  const reward = (q, ok) => { try { if (window.Duck) window.Duck.answer(duckSess, qKey(q), ok, performance.now() - qStart); } catch (e) {} };
+  const M = window.Mastery;
+  const mKey = f => M ? M.keyOf(f) : '';
+  const lvlOf = q => M && q.fact ? M.get(sh.id, mKey(q.fact)) : 0;
+  // Record mastery for the question and update its badge. Returns the level before the answer.
+  const markQ = (q, ok) => {
+    if (!M || !q.fact) return null;
+    const r = M.record(sh.id, mKey(q.fact), ok);
+    const el = main.querySelector('.qbadge');
+    if (el) el.outerHTML = M.badge(r.after, 'qbadge ' + (r.after > r.before ? 'up' : r.after < r.before ? 'down' : ''));
+    return r.before;
+  };
+  const badgeHtml = q => M && q.fact ? '<div class="mline">' + M.badge(lvlOf(q), 'qbadge') + '</div>' : '';
+  const reward = (q, ok) => {
+    const before = q.type === 'match' ? null : markQ(q, ok);
+    try { if (window.Duck) window.Duck.answer(duckSess, qKey(q), ok, performance.now() - qStart, before); } catch (e) {}
+  };
   const next = () => { i++; i < qs.length ? draw() : done(); };
-  const head = () => '<div class="prog"><div style="width:' + (i / qs.length * 100) + '%"></div></div><p class="mut">Question ' + (i + 1) + ' of ' + qs.length + '</p>';
+  const head = () => '<div class="prog"><div style="width:' + (i / qs.length * 100) + '%"></div></div><p class="mut">Question ' + (i + 1) + ' of ' + qs.length + '</p>' + badgeHtml(qs[i]);
   const nextBtn = '<button class="btn" id="b-next">Next</button>';
   function draw() {
     const q = qs[i]; qStart = performance.now();
@@ -441,21 +473,23 @@ function runQuiz(sh, qs, mode, count) {
       $('#b-skip').onclick = () => finish({ result: 'wrong' });
     } else if (q.type === 'match') {
       const pairs = q.pairs, L = window.Gen.shuffle(pairs.map((p, k) => ({ k, t: p.term }))), R = window.Gen.shuffle(pairs.map((p, k) => ({ k, t: p.def })));
-      let sel = null, mistakes = 0, done = 0;
+      let sel = null, mistakes = 0, done = 0; const missedPair = new Set();
       const qaMatch = pairs.some(p => p.qa);
       const left = qaMatch ? window.Gen.shuffle(pairs.map((p, k) => ({ k, t: p.def }))) : L;
       const rightCol = qaMatch ? window.Gen.shuffle(pairs.map((p, k) => ({ k, t: p.term }))) : R;
       main.innerHTML = head() + '<div class="q">' + (qaMatch ? 'Match each question to its answer' : 'Match each term to its meaning') + '</div><p class="mut">' + (qaMatch ? 'Tap a question then tap its answer.' : 'Tap a term then tap its meaning.') + '</p><div class="match">' +
-        '<div>' + left.map(x => '<button data-l="' + x.k + '">' + esc(x.t) + '</button>').join('') + '</div><div>' + rightCol.map(x => '<button data-r="' + x.k + '">' + esc(x.t) + '</button>').join('') + '</div></div><div id="after"></div>';
+        '<div>' + left.map(x => '<button data-l="' + x.k + '">' + (M ? M.badge(M.get(sh.id, mKey(pairs[x.k])), 'pbadge') : '') + esc(x.t) + '</button>').join('') + '</div><div>' + rightCol.map(x => '<button data-r="' + x.k + '">' + esc(x.t) + '</button>').join('') + '</div></div><div id="after"></div>';
       main.querySelectorAll('.match>div').forEach(col => col.style.display = 'grid');
       main.querySelectorAll('.match>div').forEach(col => col.style.gap = '8px');
       main.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { if (b.classList.contains('done')) return; main.querySelectorAll('[data-l]').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); sel = b; });
       main.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
         if (!sel || b.classList.contains('done')) return;
-        if (sel.dataset.l === b.dataset.r) { sound(true); sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel = null; done++;
+        if (sel.dataset.l === b.dataset.r) { sound(true);
+          if (M) { const k = +sel.dataset.l, r = M.record(sh.id, mKey(pairs[k]), !missedPair.has(k)); const pb = sel.querySelector('.pbadge'); if (pb) pb.outerHTML = M.badge(r.after, 'pbadge ' + (r.after > r.before ? 'up' : r.after < r.before ? 'down' : '')); }
+          sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel = null; done++;
           if (done === pairs.length) { const ok = mistakes === 0; reward(q, ok); if (ok) right++; else missed.push(q);
             $('#after').innerHTML = '<div class="fb ' + (ok ? 'ok">✅ All matched!' : 'close">All matched with ' + mistakes + ' miss' + (mistakes > 1 ? 'es' : '')) + '</div>' + nextBtn; $('#b-next').onclick = next; }
-        } else { sound(false); mistakes++; b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 500); }
+        } else { sound(false); mistakes++; missedPair.add(+sel.dataset.l); b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 500); }
       });
     }
   }
@@ -465,7 +499,7 @@ function runQuiz(sh, qs, mode, count) {
       (missed.length ? '<h3>Review these</h3>' + missed.map(q => '<div class="card"><b>' + esc(q.type === 'tf' ? q.term : q.type === 'match' ? 'Matching round' : q.q) + '</b><p class="mut">' + esc(q.type === 'tf' ? q.correct : q.type === 'match' ? q.pairs.map(p => p.term + ' = ' + p.def).join(' · ') : q.answer) + '</p></div>').join('') : '') +
       '<button class="btn" id="b-again">Try again</button><button class="btn sec" id="b-other">Another set</button><button class="btn sec" id="b-sheet">Back to sheet</button>';
     $('#b-again').onclick = () => { i = 0; right = 0; missed.length = 0; draw(); };
-    $('#b-other').onclick = () => { qs = window.Gen.build(sh, mode, count); i = 0; right = 0; missed.length = 0; draw(); };
+    $('#b-other').onclick = () => { qs = window.Gen.build(sh, mode, count, masteryOpts(sh)); i = 0; right = 0; missed.length = 0; draw(); };
     $('#b-sheet').onclick = back;
   }
   draw();

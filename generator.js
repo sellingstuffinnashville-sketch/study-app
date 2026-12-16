@@ -132,21 +132,36 @@
   }
   function matchRound(facts, n) { return { type: 'match', pairs: shuffle(facts).slice(0, Math.min(n || 5, facts.length)) }; }
   function custom(sheet) {
-    return (sheet.questions || []).filter(q => q && q.q && q.a).map(q => ({ type: 'mc', q: q.q, answer: q.a,
+    return (sheet.questions || []).filter(q => q && q.q && q.a).map(q => ({ type: 'mc', q: q.q, answer: q.a, fact: { custom: q.q },
       options: shuffle([q.a].concat((q.wrong && q.wrong.length >= 3 ? q.wrong.slice(0, 3) : distractors(q.a, (sheet.facts || []).map(x => x.term))))) }));
   }
-  function build(sheet, mode, count) {
+  const tag = (q, f) => { q.fact = f; return q; };
+  // Split facts into matching rounds of 5. A leftover single fact joins the last round.
+  function matchRounds(list) {
+    const out = [];
+    for (let i = 0; i < list.length; i += 5) out.push(list.slice(i, i + 5));
+    if (out.length > 1 && out[out.length - 1].length < 2) out[out.length - 2] = out[out.length - 2].concat(out.pop());
+    return out.filter(g => g.length >= 2).map(g => ({ type: 'match', pairs: g }));
+  }
+  // opts.order(facts) returns facts with weaker ones first (mastery mode). Falls back to a plain shuffle.
+  function build(sheet, mode, count, opts) {
     const facts = (sheet.facts || []).filter(f => f.term && f.def);
     const n = count || 10;
-    if (mode === 'mc') return shuffle(custom(sheet).concat(shuffle(facts).map(f => mc(f, facts, sheet)))).slice(0, Math.max(n, 0) || 999);
-    if (mode === 'tf') return shuffle(facts).slice(0, n).map(f => tf(f, facts));
-    if (mode === 'fill') return shuffle(facts).slice(0, n).map(fill);
-    if (mode === 'match') { const out = []; const s = shuffle(facts); for (let i = 0; i < s.length; i += 5) { const g = s.slice(i, i + 5); if (g.length >= 2) out.push({ type: 'match', pairs: g }); } return out.slice(0, 3); }
+    const ord = opts && opts.order ? opts.order : shuffle;
+    if (mode === 'mc') {
+      const cq = custom(sheet);
+      const fq = facts.map(f => tag(mc(f, facts, sheet), f));
+      const all = cq.length && opts && opts.orderQ ? opts.orderQ(cq.concat(fq)) : cq.length ? shuffle(cq).concat(ord(facts).map(f => fq[facts.indexOf(f)])) : ord(facts).map(f => fq[facts.indexOf(f)]);
+      return shuffle(all.slice(0, Math.max(n, 0) || 999));
+    }
+    if (mode === 'tf') return shuffle(ord(facts).slice(0, n)).map(f => tag(tf(f, facts), f));
+    if (mode === 'fill') return shuffle(ord(facts).slice(0, n)).map(f => tag(fill(f), f));
+    if (mode === 'match') return matchRounds(ord(facts).slice(0, n));
     if (mode === 'mixed') {
-      const s = shuffle(facts), out = [];
+      const s = shuffle(ord(facts).slice(0, Math.min(n - 1, facts.length))), out = [];
       const types = ['mc', 'tf', 'fill', 'mc', 'fill', 'tf'];
-      s.slice(0, Math.min(n - 1, s.length)).forEach((f, i) => { const t = types[i % types.length]; out.push(t === 'mc' ? mc(f, facts) : t === 'tf' ? tf(f, facts) : fill(f)); });
-      if (facts.length >= 3) out.splice(Math.min(3, out.length), 0, matchRound(facts, 4));
+      s.forEach((f, i) => { const t = types[i % types.length]; out.push(tag(t === 'mc' ? mc(f, facts) : t === 'tf' ? tf(f, facts) : fill(f), f)); });
+      if (facts.length >= 3) out.splice(Math.min(3, out.length), 0, { type: 'match', pairs: ord(facts).slice(0, 4) });
       return out;
     }
     return [];
