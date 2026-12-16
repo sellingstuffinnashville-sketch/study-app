@@ -62,7 +62,7 @@ async function pullSync() {
 // ---------- navigation ----------
 const stack = [];
 function go(fn, title) { stack.push({ fn, title }); history.pushState({ n: stack.length }, ''); show(); }
-function show() { const top = stack[stack.length - 1]; $('#title').textContent = top.title || 'Study App'; $('#back').hidden = stack.length < 2; window.scrollTo(0, 0); main.classList.remove('swap'); void main.offsetWidth; top.fn(); main.classList.add('swap'); }
+function show() { stopKaraoke(); const top = stack[stack.length - 1]; $('#title').textContent = top.title || 'Study App'; $('#back').hidden = stack.length < 2; window.scrollTo(0, 0); main.classList.remove('swap'); void main.offsetWidth; top.fn(); main.classList.add('swap'); }
 function back() { if (stack.length > 1) history.back(); }
 window.addEventListener('popstate', () => { if (stack.length > 1) { stack.pop(); show(); } else history.pushState({ n: 1 }, ''); });
 $('#back').onclick = back;
@@ -187,9 +187,11 @@ function renderSheet(sh) {
     '<p class="mut">' + (sh.facts || []).length + ' facts' + ((sh.questions || []).length ? ' and ' + sh.questions.length + ' extra questions' : '') + '</p>' +
     (n ? '<div class="modes">' + MODES.map(m => '<button class="mode" data-m="' + m[0] + '"><i>' + m[1] + '</i>' + m[2] + '<small>' + m[3] + '</small></button>').join('') + '</div>'
       : '<div class="card">This sheet has no facts yet. Add some to study it.</div>') +
-    '<div class="row" style="margin-top:14px"><button class="btn sec" id="b-edit">Edit facts</button>' + (sh.text ? '<button class="btn sec" id="b-text">Re-check text</button>' : '') + '</div>';
+    '<div class="row" style="margin-top:14px"><button class="btn sec" id="b-edit">Edit facts</button>' + (sh.text ? '<button class="btn sec" id="b-text">Re-check text</button>' : '') + '</div>' +
+    (sh.id === 'chapter-7-confederation-and-constitution' ? '<button class="btn karaoke-open" id="b-karaoke">🎤 Study karaoke</button>' : '');
   main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => startMode(sh, b.dataset.m));
   $('#b-edit').onclick = () => go(() => renderFacts(Object.assign({}, sh, { facts: (sh.facts || []).map(f => Object.assign({}, f)) }), false), 'Edit facts');
+  const k = $('#b-karaoke'); if (k) k.onclick = () => go(() => renderKaraoke(), 'Study karaoke');
   const t = $('#b-text'); if (t) t.onclick = () => go(() => renderReview(Object.assign({}, sh, { lines: (sh.lines && sh.lines.length ? sh.lines : sh.text.split('\n').map(x => ({ text: x }))).map(l => ({ text: l.text, conf: l.conf, unsure: [] })) })), 'Check the text');
 }
 function startMode(sh, mode) {
@@ -331,6 +333,119 @@ $('#restore').onchange = async e => {
   try { const j = JSON.parse(await f.text()); for (const s of (j.sheets || [])) if (s && s.id) await putLocal(s); toast('Restored ' + (j.sheets || []).length + ' sheets'); home(); }
   catch (err) { toast('That file is not a Study App backup'); }
 };
+
+
+// ---------- study karaoke ----------
+let karaoke = null;
+function karaokeBounce(w, t) {
+  const enter = t - w.s;
+  let y = 0, scale = 1;
+  if (enter >= -0.02 && enter < 0.34) {
+    const p = Math.max(0, Math.min(1, (enter + 0.02) / 0.36));
+    const hop = Math.sin(p * Math.PI);
+    y = -12 * hop;
+    scale = 1 + 0.16 * hop;
+  } else if (t >= w.s && t < w.e + 0.04) {
+    scale = 1.08;
+  }
+  return 'transform:translateY(' + y.toFixed(2) + 'px) scale(' + scale.toFixed(3) + ')';
+}
+
+function stopKaraoke() {
+  if (!karaoke) return;
+  cancelAnimationFrame(karaoke.raf);
+  if (karaoke.audio) { karaoke.audio.pause(); karaoke.audio.removeAttribute('src'); karaoke.audio.load(); karaoke.audio.remove(); }
+  const bar = document.getElementById('karaoke-bar');
+  if (bar) bar.remove();
+  document.body.classList.remove('karaoke-on');
+  karaoke = null;
+}
+async function renderKaraoke() {
+  stopKaraoke();
+  document.body.classList.add('karaoke-on');
+  main.innerHTML = '<div class="card karaoke-card"><h2>Two Great Houses</h2><p class="mut">Study karaoke for the Constitution and the amendments.</p>' +
+    '<button class="btn" id="k-play">Play</button>' +
+    '<input id="k-seek" type="range" min="0" max="169" step="0.1" value="0" aria-label="Song position">' +
+    '<p class="mut" id="k-time">0:00</p></div>';
+  const audio = new Audio('songs/two-great-houses.mp3');
+  audio.id = 'k-audio';
+  audio.hidden = true;
+  document.body.append(audio);
+  audio.preload = 'auto';
+  const bar = document.createElement('div');
+  bar.id = 'karaoke-bar';
+  bar.className = 'karaoke-bar';
+  bar.innerHTML = '<div class="lyric-cur">Press Play to sing along</div><div class="nxt"></div>';
+  document.body.append(bar);
+  karaoke = { audio, raf: 0, data: null, lineKey: '' };
+  const play = $('#k-play');
+  const seek = $('#k-seek');
+  const timeEl = $('#k-time');
+  const fmt = s => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); const r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+  const mine = karaoke;
+  try {
+    const r = await fetch('songs/two-great-houses.json', { cache: 'no-cache' });
+    const data = await r.json();
+    if (karaoke !== mine) return;
+    karaoke.data = data;
+  } catch (e) { if (karaoke === mine) bar.querySelector('.lyric-cur').textContent = 'The song lyrics could not load.'; }
+  play.onclick = () => {
+    if (audio.paused) audio.play().catch(() => toast('Tap Play again to start the song'));
+    else audio.pause();
+  };
+  audio.onplay = () => { play.textContent = 'Pause'; };
+  audio.onpause = () => { play.textContent = 'Play'; };
+  audio.onended = () => { play.textContent = 'Play'; };
+  seek.oninput = () => { audio.currentTime = +seek.value; };
+  function lineAt(t) {
+    const lines = karaoke && karaoke.data && karaoke.data.lines;
+    if (!lines) return null;
+    for (let i = 0; i < lines.length; i++) {
+      const L = lines[i];
+      const nextStart = lines[i + 1] ? lines[i + 1].s : L.e + 1.2;
+      if (t >= L.s - 0.15 && t < nextStart) return { cur: L, next: lines[i + 1] || null, i };
+      if (t < L.s - 0.15) return { cur: null, next: L, i };
+    }
+    return null;
+  }
+  function tick() {
+    if (!karaoke) return;
+    const t = audio.currentTime + 0.18;
+    if (timeEl) timeEl.textContent = fmt(audio.currentTime) + ' / ' + fmt(audio.duration || 169);
+    if (seek && document.activeElement !== seek) seek.value = String(audio.currentTime || 0);
+    const hit = lineAt(t);
+    const curEl = bar.querySelector('.lyric-cur');
+    const nxtEl = bar.querySelector('.nxt');
+    if (!hit || !hit.cur) {
+      const key = 'idle:' + (hit && hit.next ? hit.next.t : '');
+      if (karaoke.lineKey !== key) {
+        karaoke.lineKey = key;
+        curEl.textContent = audio.currentTime < 1 ? 'Press Play to sing along' : '';
+        nxtEl.textContent = hit && hit.next ? hit.next.t : '';
+      }
+    } else {
+      const key = String(hit.i);
+      if (karaoke.lineKey !== key) {
+        karaoke.lineKey = key;
+        curEl.innerHTML = hit.cur.w.map(w => '<span>' + esc(w.t) + '</span>').join(' ');
+        nxtEl.textContent = hit.next ? hit.next.t : '';
+      }
+      const spans = curEl.querySelectorAll('span');
+      hit.cur.w.forEach((w, i) => {
+        const span = spans[i];
+        if (!span) return;
+        const on = t >= w.s - 0.03 && t < w.e + 0.04;
+        const gone = t >= w.e + 0.04;
+        const cls = on ? 'on' : (gone ? 'gone' : '');
+        if (span.className !== cls) span.className = cls;
+        if (on || gone) span.style.cssText = karaokeBounce(w, t);
+        else if (span.style.cssText) span.removeAttribute('style');
+      });
+    }
+    karaoke.raf = requestAnimationFrame(tick);
+  }
+  karaoke.raf = requestAnimationFrame(tick);
+}
 
 // ---------- start ----------
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
