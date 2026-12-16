@@ -1,7 +1,16 @@
 :root{--bg:#f6f1e7;--card:#fffdf8;--card2:#efe6d6;--fg:#2b261f;--mut:#6f675c;--acc:#3d7ea6;--ok:#2f9e68;--bad:#d4534a;--warn:#c98a12;--r:18px}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-text-size-adjust:100%}
-body{background:linear-gradient(180deg,#fff8ee 0%,#f3e7d4 55%,#e7f0ea 100%);min-height:100vh}
-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#fffaf2ee;border-bottom:1px solid #eadfcd;backdrop-filter:blur(8px)}
+body{min-height:100vh;background-color:#7ec8f5;background-image:
+radial-gradient(circle at 12% 18%, #ffe27a 0 18px, transparent 19px),
+radial-gradient(circle at 88% 12%, #ff8fab 0 14px, transparent 15px),
+radial-gradient(circle at 78% 78%, #8be0b0 0 22px, transparent 23px),
+radial-gradient(circle at 18% 82%, #ffb703 0 16px, transparent 17px),
+radial-gradient(circle at 50% 8%, #fff 0 7px, transparent 8px),
+radial-gradient(circle at 32% 42%, #ffffffaa 0 5px, transparent 6px),
+radial-gradient(circle at 66% 36%, #fff6 0 6px, transparent 7px),
+linear-gradient(160deg,#8ed0ff 0%,#c9b6ff 38%,#ffd6a5 72%,#9be7c4 100%);
+background-attachment:fixed}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#fff6d8ee;border-bottom:3px solid #ffb703;backdrop-filter:blur(8px)}
 header h1{flex:1;margin:0;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hdrbtn{background:none;border:0;color:var(--acc);font-size:16px;padding:6px 4px}
 .pill{font-size:12px;color:var(--mut);border:1px solid #e0d4c2;border-radius:99px;padding:2px 8px;white-space:nowrap}
@@ -69,3 +78,12 @@ body.karaoke-on main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .karaoke-bar .lyric-cur span.on{color:#ffe9a0;opacity:1;text-shadow:0 0 8px #e8c76acc,0 0 2px #fff8}
 .karaoke-bar .lyric-cur span.gone{opacity:.9;color:#d8c890}
 .karaoke-bar .nxt{font-size:13px;opacity:.45;color:#a89870;max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.modes .mode:nth-child(1){background:#ffe1df;border-color:#f0a8a4}
+.modes .mode:nth-child(2){background:#dceeff;border-color:#9cc4ea}
+.modes .mode:nth-child(3){background:#ddf6e8;border-color:#9ad7b4}
+.modes .mode:nth-child(4){background:#fff3cc;border-color:#f0d27a}
+.modes .mode:nth-child(5){background:#efe4ff;border-color:#cbb6f2}
+.modes .mode:nth-child(6){background:#ffe8d2;border-color:#f0c090}
+.mode:active{transform:scale(.98)}
+.karaoke-card{border:3px solid #ffd166}

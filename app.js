@@ -36,9 +36,20 @@ async function loadBundled() {
 }
 async function allSheets() {
   const local = await allLocal(); const ids = new Set(local.map(s => s.id));
-  return local.concat(bundled.filter(b => !ids.has(b.id))).filter(s => !s.deleted).sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  return local.concat(bundled.filter(b => !ids.has(b.id))).filter(s => !s.deleted && s.id !== 'sample-american-revolution').sort((a, b) => (b.updated || 0) - (a.updated || 0));
 }
-async function getSheet(id) { return (await allLocal()).find(s => s.id === id) || bundled.find(s => s.id === id); }
+function withBundledWrongs(sh) {
+  const b = bundled.find(x => x.id === sh.id);
+  if (!b || !sh.facts) return sh;
+  const byDef = new Map((b.facts || []).map(f => [String(f.def || '').toLowerCase(), f]));
+  sh = Object.assign({}, sh, { facts: sh.facts.map(f => {
+    if (f.wrong && f.wrong.length >= 3) return f;
+    const src = byDef.get(String(f.def || '').toLowerCase());
+    return src && src.wrong ? Object.assign({}, f, { wrong: src.wrong, qa: f.qa || src.qa }) : f;
+  }) });
+  return sh;
+}
+async function getSheet(id) { const sh = (await allLocal()).find(s => s.id === id) || bundled.find(s => s.id === id); return sh ? withBundledWrongs(sh) : sh; }
 async function saveSheet(sh) { sh.updated = Date.now(); await putLocal(sh); pushSync(sh); }
 
 // ---------- optional Drive sync ----------
@@ -270,14 +281,14 @@ function runQuiz(sh, qs, mode) {
         $('#after').innerHTML = (q.context ? '<div class="fb close">' + esc(q.context) + '</div>' : '') + nextBtn; $('#b-next').onclick = next;
       });
     } else if (q.type === 'tf') {
-      main.innerHTML = head() + '<div class="q">True or false?</div><div class="card"><b>' + esc(q.term) + '</b><p>' + esc(q.statement) + '</p></div>' +
+      main.innerHTML = head() + '<div class="q">True or false?</div><div class="card"><p>' + esc(q.q || q.statement || '') + '</p><b>' + esc(q.proposed || q.term) + '</b></div>' +
         '<div class="row"><button class="opt" data-v="1" style="text-align:center">True</button><button class="opt" data-v="0" style="text-align:center">False</button></div><div id="after"></div>';
       main.querySelectorAll('.opt').forEach(b => b.onclick = () => {
         const ok = (b.dataset.v === '1') === q.answer;
         main.querySelectorAll('.opt').forEach(x => { x.disabled = true; if ((x.dataset.v === '1') === q.answer) x.classList.add('right'); });
         sound(ok);
         if (ok) right++; else { b.classList.add('wrong'); missed.push(q); }
-        $('#after').innerHTML = (q.answer ? '' : '<div class="fb bad">False. ' + esc(q.term) + ': ' + esc(q.correct) + '</div>') + (q.context ? '<div class="fb close">' + esc(q.context) + '</div>' : '') + nextBtn; $('#b-next').onclick = next;
+        $('#after').innerHTML = (q.answer ? '<div class="fb ok">True.</div>' : '<div class="fb bad">False. The answer is ' + esc(q.correct) + '.</div>') + (q.context ? '<div class="fb close">' + esc(q.context) + '</div>' : '') + nextBtn; $('#b-next').onclick = next;
       });
     } else if (q.type === 'fill') {
       main.innerHTML = head() + '<div class="q">' + esc(q.q) + '</div>' + (q.hint ? '<p class="mut">' + esc(q.hint) + '</p>' : '') +
@@ -298,8 +309,11 @@ function runQuiz(sh, qs, mode) {
     } else if (q.type === 'match') {
       const pairs = q.pairs, L = window.Gen.shuffle(pairs.map((p, k) => ({ k, t: p.term }))), R = window.Gen.shuffle(pairs.map((p, k) => ({ k, t: p.def })));
       let sel = null, mistakes = 0, done = 0;
-      main.innerHTML = head() + '<div class="q">Match each term to its meaning</div><p class="mut">Tap a term then tap its meaning.</p><div class="match">' +
-        '<div>' + L.map(x => '<button data-l="' + x.k + '">' + esc(x.t) + '</button>').join('') + '</div><div>' + R.map(x => '<button data-r="' + x.k + '">' + esc(x.t) + '</button>').join('') + '</div></div><div id="after"></div>';
+      const qaMatch = pairs.some(p => p.qa);
+      const left = qaMatch ? window.Gen.shuffle(pairs.map((p, k) => ({ k, t: p.def }))) : L;
+      const right = qaMatch ? window.Gen.shuffle(pairs.map((p, k) => ({ k, t: p.term }))) : R;
+      main.innerHTML = head() + '<div class="q">' + (qaMatch ? 'Match each question to its answer' : 'Match each term to its meaning') + '</div><p class="mut">' + (qaMatch ? 'Tap a question then tap its answer.' : 'Tap a term then tap its meaning.') + '</p><div class="match">' +
+        '<div>' + left.map(x => '<button data-l="' + x.k + '">' + esc(x.t) + '</button>').join('') + '</div><div>' + right.map(x => '<button data-r="' + x.k + '">' + esc(x.t) + '</button>').join('') + '</div></div><div id="after"></div>';
       main.querySelectorAll('.match>div').forEach(col => col.style.display = 'grid');
       main.querySelectorAll('.match>div').forEach(col => col.style.gap = '8px');
       main.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { if (b.classList.contains('done')) return; main.querySelectorAll('[data-l]').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); sel = b; });

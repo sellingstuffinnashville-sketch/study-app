@@ -8,238 +8,473 @@
   {
    "term": "Senate and the House of Representatives",
    "def": "What are the two houses of Congress called?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "The Senate and the Supreme Court",
+    "The House of Representatives and the Cabinet",
+    "The Senate and the Presidency"
+   ]
   },
   {
    "term": "435",
    "def": "How many members are in the current House of Representatives?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "100",
+    "50",
+    "538"
+   ]
   },
   {
    "term": "Speaker of the house",
    "def": "Who is the head of the House of Representatives?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "The vice president",
+    "The president pro tempore",
+    "The majority leader"
+   ]
   },
   {
    "term": "2",
    "def": "How many senators represent each state?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "1",
+    "3",
+    "4"
+   ]
   },
   {
    "term": "The vice president",
    "def": "Who is the head of the Senate (title not name)?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "The Speaker of the House",
+    "The president pro tempore",
+    "The Senate majority leader"
+   ]
   },
   {
    "term": "Supreme court",
    "def": "What is the nation's highest court?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "The Court of Appeals",
+    "The District Court",
+    "Congress"
+   ]
   },
   {
    "term": "As long as they serve responsibly",
    "def": "How long does a federal judge serve?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "2 years",
+    "4 years",
+    "6 years"
+   ]
   },
   {
    "term": "6 years",
    "def": "How long is the term of office for a Senator?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "2 years",
+    "4 years",
+    "8 years"
+   ]
   },
   {
    "term": "2 years",
    "def": "How long is the term of office for a member of the House?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "4 years",
+    "6 years",
+    "1 year"
+   ]
   },
   {
    "term": "4 years",
    "def": "How long is the term of office for the President?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "2 years",
+    "6 years",
+    "8 years"
+   ]
   },
   {
    "term": "Congress",
    "def": "Which branch can declare war?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "The President",
+    "The Supreme Court",
+    "The states"
+   ]
   },
   {
    "term": "Article 4",
    "def": "Which Article of the Constitution governs relationships between the states?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Article 1",
+    "Article 2",
+    "Article 3"
+   ]
   },
   {
    "term": "Constitution",
    "def": "What is the highest authority in the United States?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Congress",
+    "The Articles of Confederation",
+    "The Declaration of Independence"
+   ]
   },
   {
    "term": "The Bill of Rights",
    "def": "What are the first 10 amendments to the Constitution called?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "The Articles of Confederation",
+    "The Preamble",
+    "The Declaration of Independence"
+   ]
   },
   {
    "term": "Religion, petition, speech, press and assembly",
    "def": "What five freedoms are included in the First Amendment?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Speech, press, religion and the right to vote",
+    "Religion, speech, press and the right to bear arms",
+    "Speech, press, assembly and trial by jury"
+   ]
   },
   {
    "term": "Anti-Federalists",
    "def": "Which group insisted on adding amendments to the Constitution immediately after it was ratified?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Federalists",
+    "Loyalists",
+    "Patriots"
+   ]
   },
   {
    "term": "Right to bear arms",
    "def": "What does the Second Amendment protect?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Right to free speech",
+    "Right to vote",
+    "Freedom of religion"
+   ]
   },
   {
    "term": "Cruel and unusual punishments",
    "def": "What does the Eighth Amendment prevent?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Unreasonable searches",
+    "Double jeopardy",
+    "Excessive bail"
+   ]
   },
   {
    "term": "13, 14 and 15",
    "def": "Which amendments are known as the Civil War amendments?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "1, 2 and 3",
+    "4, 5 and 6",
+    "16, 17 and 18"
+   ]
   },
   {
    "term": "16",
    "def": "Which amendment made income tax constitutional?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "13",
+    "15",
+    "19"
+   ]
   },
   {
    "term": "Women",
    "def": "What group was given the right to vote in the Nineteenth Amendment?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Men",
+    "African Americans",
+    "Native Americans"
+   ]
   },
   {
    "term": "Legislative",
    "def": "Which branch of the Federal Government is responsible for making laws?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Executive",
+    "Judicial",
+    "The Cabinet"
+   ]
   },
   {
    "term": "Judicial",
    "def": "Which branch is responsible for interpreting the laws?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Legislative",
+    "Executive",
+    "The President"
+   ]
   },
   {
    "term": "Executive",
    "def": "Which branch is responsible for enforcing the laws?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Legislative",
+    "Judicial",
+    "The Supreme Court"
+   ]
   },
   {
    "term": "Executive",
    "def": "Which branch has the power to call a special session of Congress?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Legislative",
+    "Judicial",
+    "The states"
+   ]
   },
   {
    "term": "Legislative",
    "def": "Which branch has the power to impeach?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Executive",
+    "Judicial",
+    "The President"
+   ]
   },
   {
    "term": "Executive",
    "def": "Which branch has the power to appoint Supreme Court Justices?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Legislative",
+    "Judicial",
+    "The Senate alone"
+   ]
   },
   {
    "term": "Executive",
    "def": "Which branch has the power to veto a bill passed by the legislature?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Legislative",
+    "Judicial",
+    "The Supreme Court"
+   ]
   },
   {
    "term": "None",
    "def": "Which branch has the most power?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Legislative",
+    "Executive",
+    "Judicial"
+   ]
   },
   {
    "term": "Republic",
    "def": "What is a government in which elected representatives govern the people called?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Democracy",
+    "Monarchy",
+    "Confederation"
+   ]
   },
   {
    "term": "Census",
    "def": "What is an official count of the population called?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Suffrage",
+    "Survey",
+    "Election"
+   ]
   },
   {
    "term": "10 years",
    "def": "How often does this count occur in the United States?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "2 years",
+    "4 years",
+    "5 years"
+   ]
   },
   {
    "term": "Federalist",
    "def": "Those who favored the adoption of the Constitution were called what?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Anti-Federalists",
+    "Loyalists",
+    "Patriots"
+   ]
   },
   {
    "term": "Anti-Federalist",
    "def": "Those who fought the ratification of the Constitution were called what?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Federalists",
+    "Loyalists",
+    "Patriots"
+   ]
   },
   {
    "term": "No",
    "def": "Can a person be elected President if they were born in another country?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Yes",
+    "Yes, if they become a citizen",
+    "Yes, if they have lived here for 14 years"
+   ]
   },
   {
    "term": "Suffrage",
    "def": "What is the right to vote called?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Census",
+    "Citizenship",
+    "Federalism"
+   ]
   },
   {
    "term": "House of Representatives",
    "def": "Where must bills dealing with money start, the Senate or House of Representatives?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "The Senate",
+    "The Supreme Court",
+    "The President"
+   ]
   },
   {
    "term": "Congress",
    "def": "Who admits new states to the Union, Congress or the Supreme Court?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "The Supreme Court",
+    "The President",
+    "The Senate"
+   ]
   },
   {
    "term": "Any crime against your country",
    "def": "What is the definition of treason?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "A crime against another person",
+    "Refusing to pay taxes",
+    "Breaking a state law"
+   ]
   },
   {
    "term": "President, vice president, speaker of the house, Senator pro tempore",
    "def": "What is the Presidential line of succession?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Vice president, President, Speaker of the House, Senator pro tempore",
+    "President, Speaker of the House, Vice president, Senator pro tempore",
+    "President, Vice president, Senator pro tempore, Speaker of the House"
+   ]
   },
   {
    "term": "9",
    "def": "How many representatives does Tennessee have in the House of Representatives?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "2",
+    "7",
+    "11"
+   ]
   },
   {
    "term": "Constitution",
    "def": "What do we call the document that replaced the Articles of Confederation as the new form of government for the United States?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "The Declaration of Independence",
+    "The Bill of Rights",
+    "The Preamble"
+   ]
   },
   {
    "term": "Constitution",
    "def": "Name the highest authority in the United States of America.",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Congress",
+    "The Articles of Confederation",
+    "The Declaration of Independence"
+   ]
   },
   {
    "term": "Checks and balances",
    "def": "What principle ensures that no branch of government has too much power?",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Federalism",
+    "Separation of powers",
+    "Popular sovereignty"
+   ]
   },
   {
    "term": "The British monarchy",
    "def": "Why did many in the colonies fear a strong central government?",
    "qa": true,
-   "context": "They feared a strong central government because the British monarchy had oppressed them and they did not want that to happen again."
+   "context": "They feared a strong central government because the British monarchy had oppressed them and they did not want that to happen again.",
+   "wrong": [
+    "They wanted the Articles of Confederation to stay in place",
+    "They trusted Congress to share power fairly",
+    "They wanted the states to have no power at all"
+   ]
   },
   {
    "term": "Preamble",
    "def": "The ______ introduces the Constitution and states the source of government's power.",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "The Bill of Rights",
+    "Article 1",
+    "The amendments"
+   ]
   },
   {
    "term": "Confederation",
    "def": "A loose association or league of states is called a ______.",
-   "qa": true
+   "qa": true,
+   "wrong": [
+    "Republic",
+    "Federation",
+    "Democracy"
+   ]
   }
  ],
  "questions": []
