@@ -54,11 +54,11 @@ async function saveSheet(sh) { sh.updated = Date.now(); await putLocal(sh); }
 // ---------- navigation ----------
 const stack = [];
 function go(fn, title) { stack.push({ fn, title }); history.pushState({ n: stack.length }, ''); show(); }
-function show() { stopKaraoke(); const top = stack[stack.length - 1]; $('#title').textContent = top.title || 'Study App'; $('#back').hidden = stack.length < 2; window.scrollTo(0, 0); main.classList.remove('swap'); void main.offsetWidth; top.fn(); main.classList.add('swap'); }
+function show() { stopKaraoke(); const top = stack[stack.length - 1]; $('#title').textContent = top.title || 'Beat the Test'; $('#back').hidden = stack.length < 2; window.scrollTo(0, 0); main.classList.remove('swap'); void main.offsetWidth; top.fn(); main.classList.add('swap'); }
 function back() { if (stack.length > 1) history.back(); }
 window.addEventListener('popstate', () => { if (stack.length > 1) { stack.pop(); show(); } else history.pushState({ n: 1 }, ''); });
 $('#back').onclick = back;
-function home() { stack.length = 0; go(renderHome, 'Study App'); }
+function home() { stack.length = 0; go(renderHome, 'Beat the Test'); }
 
 // ---------- home ----------
 function sheetIcon(s) {
