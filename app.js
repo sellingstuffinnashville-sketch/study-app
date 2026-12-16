@@ -311,9 +311,9 @@ function runQuiz(sh, qs, mode) {
       let sel = null, mistakes = 0, done = 0;
       const qaMatch = pairs.some(p => p.qa);
       const left = qaMatch ? window.Gen.shuffle(pairs.map((p, k) => ({ k, t: p.def }))) : L;
-      const right = qaMatch ? window.Gen.shuffle(pairs.map((p, k) => ({ k, t: p.term }))) : R;
+      const rightCol = qaMatch ? window.Gen.shuffle(pairs.map((p, k) => ({ k, t: p.term }))) : R;
       main.innerHTML = head() + '<div class="q">' + (qaMatch ? 'Match each question to its answer' : 'Match each term to its meaning') + '</div><p class="mut">' + (qaMatch ? 'Tap a question then tap its answer.' : 'Tap a term then tap its meaning.') + '</p><div class="match">' +
-        '<div>' + left.map(x => '<button data-l="' + x.k + '">' + esc(x.t) + '</button>').join('') + '</div><div>' + right.map(x => '<button data-r="' + x.k + '">' + esc(x.t) + '</button>').join('') + '</div></div><div id="after"></div>';
+        '<div>' + left.map(x => '<button data-l="' + x.k + '">' + esc(x.t) + '</button>').join('') + '</div><div>' + rightCol.map(x => '<button data-r="' + x.k + '">' + esc(x.t) + '</button>').join('') + '</div></div><div id="after"></div>';
       main.querySelectorAll('.match>div').forEach(col => col.style.display = 'grid');
       main.querySelectorAll('.match>div').forEach(col => col.style.gap = '8px');
       main.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { if (b.classList.contains('done')) return; main.querySelectorAll('[data-l]').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); sel = b; });
