@@ -72,10 +72,10 @@
       g: ['...P...', '..KKK..', '.KNNNK.', 'KNNNNNK', 'KMMMMMK'] },
     { id: 'headbow', slot: 'hat', name: 'Pink bow', price: 35, x: 15, y: 1, p: { K: '#7a1f4a', P: '#ff6fb5', L: '#ffb3d9' },
       g: ['PP.PP', 'PLKLP', 'PPKPP', 'P...P'] },
-    { id: 'glasses', slot: 'eyes', name: 'Round glasses', price: 40, x: 13, y: 12, p: { G: '#f4e7b2' },
-      g: ['.GGGG.', 'G....G', 'G....G', '.GGGG.', '..GG..'] },
-    { id: 'shades', slot: 'eyes', name: 'Sunglasses', price: 60, x: 13, y: 12, p: { S: '#101014', w: '#9fe7ff' },
-      g: ['SS.SSS', 'SwSSSS', 'SS.SSS'] },
+    { id: 'glasses', slot: 'eyes', name: 'Round glasses', price: 40, x: 13, y: 12, p: { G: '#fff4c2', D: '#c8962e' },
+      g: ['.GGGGG....GGGGG..', 'GG...GG..GG...GG.', 'G.....GGGG.....G.', 'G.....G..G.....G.', 'G.....GGGG.....G.', 'GG...GG..GG...GG.', '.GGGGG....GGGGG..'] },
+    { id: 'shades', slot: 'eyes', name: 'Sunglasses', price: 60, x: 13, y: 12, p: { S: '#101014', w: '#9fe7ff', K: '#050508' },
+      g: ['KKKKKKK..KKKKKKK.', 'KSwSSSSKKKSSSSSSK', 'KSSSSSSKKKSSSSSSK', 'KSSSSSS..KSSSSSSK', '.KSSSSK...KSSSSK.', '..KKKK.....KKKK..'] },
     { id: 'scarf', slot: 'neck', name: 'Scarf', price: 45, x: 12, y: 20, p: { R: '#e0303a', w: '#ffffff' },
       g: ['.RRRRRR', 'RRwRRwR', '.RRRRRRR', '..RR', '..Rw'] },
     { id: 'bowtie', slot: 'neck', name: 'Bow tie', price: 35, x: 13, y: 21, p: { R: '#e0303a', K: '#6a0f14' },
@@ -126,14 +126,112 @@
     m = m || 1;
     rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const c = row[x]; if (c === '.' || c === ' ' || !pal[c]) continue; ctx.fillStyle = pal[c]; ctx.fillRect((ox + x * m) * s, (oy + y * m) * s, s * m, s * m); } });
   }
+  // Detailed muscovy cut from the Mixed quiz button. Source pixels, with room above for hats.
+  const ART_W = 198, ART_H = 206, PAD_TOP = 60;
+  const art = new Image();
+  let artReady = false, artPixels = null;
+  const tintCache = {};
+  art.onload = () => {
+    const off = document.createElement('canvas');
+    off.width = ART_W; off.height = ART_H;
+    const octx = off.getContext('2d');
+    octx.drawImage(art, 0, 0);
+    artPixels = octx.getImageData(0, 0, ART_W, ART_H);
+    artReady = true;
+    refreshBar();
+    if (panel) render();
+  };
+  art.src = 'duck-muscovy.png?v=36';
+  function hexRgb(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  function isEdge(data, x, y) {
+    const a = (xx, yy) => xx < 0 || yy < 0 || xx >= ART_W || yy >= ART_H || data[(yy * ART_W + xx) * 4 + 3] < 20;
+    return a(x + 1, y) || a(x - 1, y) || a(x, y + 1) || a(x, y - 1);
+  }
+  function regionOf(data, x, y) {
+    const i = (y * ART_W + x) * 4, r = data[i], g = data[i + 1], b = data[i + 2];
+    const mx = Math.max(r, g, b);
+    if (isEdge(data, x, y) && mx < 70) return 'K';
+    if (x >= 112 && y >= 64 && y <= 106 && r > 90 && r > g + 10) return 'Y';
+    if (r > 140 && g > 70 && g < 215 && b < 145 && r > b + 40 && g > b + 15 && !(r > 205 && g > 155 && b > 140)) return 'G';
+    if (r > 185 && g > 175 && b > 160) return 'W';
+    if (r > 135 && g > 125 && b > 115 && Math.abs(r - g) < 45 && Math.abs(g - b) < 45) return 'W';
+    if (r > 75 && r > g + 28 && r > b + 22 && g < 155) return 'F';
+    if (r > 145 && g > 75 && b > 75 && r > g + 12) return 'Y';
+    return y < ART_H * 0.50 ? 'H' : 'B';
+  }
+  function tintedArt(id, d) {
+    const pal = paletteFor(d, id);
+    const base = typeOf('muscovy').c;
+    const key = [id, pal.H, pal.B, pal.F, pal.W, pal.Y].join('|');
+    if (tintCache[key]) return tintCache[key];
+    const src = artPixels.data;
+    const out = new ImageData(ART_W, ART_H);
+    const dst = out.data;
+    const want = { H: pal.H, B: pal.B, F: pal.F, W: pal.W, Y: pal.Y };
+    const orig = { H: base.H, B: base.B, F: base.F, W: base.W, Y: base.Y };
+    const changed = {};
+    ['H', 'B', 'F', 'W', 'Y'].forEach(k => { changed[k] = want[k].toLowerCase() !== orig[k].toLowerCase(); });
+    const sums = { H: 0, B: 0, F: 0, W: 0, Y: 0 }, counts = { H: 0, B: 0, F: 0, W: 0, Y: 0 };
+    const regions = new Array(ART_W * ART_H);
+    for (let y = 0; y < ART_H; y++) for (let x = 0; x < ART_W; x++) {
+      const p = y * ART_W + x, i = p * 4;
+      if (src[i + 3] < 20) continue;
+      const reg = regionOf(src, x, y);
+      regions[p] = reg;
+      if (sums[reg] != null) {
+        sums[reg] += (src[i] + src[i + 1] + src[i + 2]) / 3;
+        counts[reg]++;
+      }
+    }
+    const avg = {};
+    ['H', 'B', 'F', 'W', 'Y'].forEach(k => { avg[k] = counts[k] ? sums[k] / counts[k] : 40; });
+    for (let p = 0; p < ART_W * ART_H; p++) {
+      const i = p * 4;
+      dst[i] = src[i]; dst[i + 1] = src[i + 1]; dst[i + 2] = src[i + 2]; dst[i + 3] = src[i + 3];
+      const reg = regions[p];
+      if (!reg || reg === 'K' || reg === 'G' || !changed[reg]) continue;
+      const lum = (src[i] + src[i + 1] + src[i + 2]) / 3;
+      const f = Math.max(0.25, Math.min(1.55, lum / Math.max(8, avg[reg])));
+      const t = hexRgb(want[reg]);
+      dst[i] = Math.min(255, Math.round(t[0] * f));
+      dst[i + 1] = Math.min(255, Math.round(t[1] * f));
+      dst[i + 2] = Math.min(255, Math.round(t[2] * f));
+    }
+    const c = document.createElement('canvas');
+    c.width = ART_W; c.height = ART_H;
+    c.getContext('2d').putImageData(out, 0, 0);
+    tintCache[key] = c;
+    return c;
+  }
+  function paintCell(ctx, rows, pal, ox, oy, cell) {
+    rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const ch = row[x]; if (ch === '.' || ch === ' ' || !pal[ch]) continue; ctx.fillStyle = pal[ch]; ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell); } });
+  }
+  // Accessory anchors in source pixels of the button duck. Hat cell is 8, glasses 6, neck 8.
+  const ACC_POS = {
+    tophat: [58, 22, 8], party: [72, 18, 8], crown: [64, 30, 8], beanie: [62, 24, 8], headbow: [68, 30, 8],
+    glasses: [54, 88, 6], shades: [54, 90, 6],
+    scarf: [52, 150, 8], bowtie: [64, 154, 8]
+  };
   function drawDuck(cv, opt) {
     opt = opt || {};
     const id = opt.id || S.active, d = opt.duck || S.ducks[id] || { colors: {} }, s = opt.scale || 3;
     const wear = opt.wear || S.wear;
-    cv.width = W * s; cv.height = H * s;
+    const factor = ({ 1: 1 / 3, 2: 0.5, 3: 2 / 3, 4: 1 })[s] || 0.5;
+    const srcW = ART_W, srcH = ART_H + PAD_TOP;
+    cv.width = Math.round(srcW * factor); cv.height = Math.round(srcH * factor);
     const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, cv.width, cv.height);
-    paint(ctx, SPRITE, paletteFor(d, id), 0, 0, s);
-    ['neck', 'eyes', 'hat'].forEach(slot => { const it = ITEMS.find(i => i.id === wear[slot]); if (it) paint(ctx, it.g, it.p, it.x, it.y, s, it.slot === 'eyes' ? 1 : 2); });
+    if (!artReady) return cv;
+    const src = document.createElement('canvas');
+    src.width = srcW; src.height = srcH;
+    const sctx = src.getContext('2d'); sctx.imageSmoothingEnabled = false;
+    sctx.drawImage(tintedArt(id, d), 0, PAD_TOP);
+    ['hat', 'neck', 'eyes'].forEach(slot => {
+      const it = ITEMS.find(i => i.id === wear[slot]);
+      if (!it) return;
+      const pos = ACC_POS[it.id] || [70, 8, 8];
+      paintCell(sctx, it.g, it.p, pos[0], pos[1], pos[2]);
+    });
+    ctx.drawImage(src, 0, 0, srcW, srcH, 0, 0, cv.width, cv.height);
     return cv;
   }
   function drawGrid(cv, g, p, s) {
@@ -338,55 +436,7 @@
   }
 
 
-  // Small flock swimming on the lake.
-  const FLOCK = [
-"..........KKKK......",
-".........KHHHHKK....",
-"........KHHkkHHKYYK.",
-"........KHHHHHHKYYYK",
-".........KHHHHKKKK..",
-"..KK......KBBBBK....",
-".KBBK...KBBBBBBBBK..",
-".KBBBKKKBBBBBBBBBK..",
-"..KBBWWWWWWBBBBBBK..",
-"...KBWWWWWWBBBBBK...",
-"....KbbbbbbbbbbK....",
-".....KKKKKKKKKK....."
-  ];
-  const FLOCK_COLORS = [
-    { K:'#1a140c', H:'#2f6b3a', B:'#8a6848', W:'#d9d3c8', Y:'#e0b43a', b:'#6e5238', k:'#111' },
-    { K:'#3a2a08', H:'#ffd23f', B:'#ffd23f', W:'#ffe680', Y:'#ff7a1a', b:'#e0b020', k:'#111' },
-    { K:'#1a140c', H:'#f4f6fb', B:'#f4f6fb', W:'#cfd8e8', Y:'#ff9a2e', b:'#d5dbe6', k:'#111' },
-    { K:'#120e16', H:'#2a2530', B:'#2a2530', W:'#f2f0ea', Y:'#f0a7a0', b:'#1a1620', k:'#111' },
-    { K:'#1a1030', H:'#3b2a8f', B:'#2b1f6b', W:'#58e0ff', Y:'#ff6ad5', b:'#221858', k:'#111' }
-  ];
-  function buildFlock() {
-    const host = document.querySelector('.pond-flock');
-    if (!host || host.childElementCount) return;
-    const spots = [
-      { top: '58%', dur: 22, delay: -2, scale: 2, back: false, c: 0 },
-      { top: '64%', dur: 28, delay: -10, scale: 2, back: true, c: 1 },
-      { top: '70%', dur: 19, delay: -6, scale: 3, back: false, c: 2 },
-      { top: '55%', dur: 32, delay: -16, scale: 2, back: true, c: 3 },
-      { top: '74%', dur: 25, delay: -4, scale: 2, back: false, c: 4 }
-    ];
-    spots.forEach(sp => {
-      const wrap = document.createElement('span');
-      wrap.className = 'swim' + (sp.back ? ' back' : '');
-      wrap.style.top = sp.top;
-      wrap.style.animationDuration = sp.dur + 's';
-      wrap.style.animationDelay = sp.delay + 's';
-      wrap.style.position = 'absolute';
-      wrap.style.left = '0';
-      const cv = document.createElement('canvas');
-      cv.className = 'bob';
-      drawGrid(cv, FLOCK, FLOCK_COLORS[sp.c], sp.scale);
-      wrap.append(cv);
-      host.append(wrap);
-    });
-  }
-
-  function init() { load(); buildBar(); buildFlock(); setInterval(() => { if (bar) refreshBar(); }, 60000); }
+  function init() { load(); buildBar(); setInterval(() => { if (bar) refreshBar(); }, 60000); }
   window.Duck = { init, session, answer, open: openPanel, close: closePanel, refresh: refreshBar, _state: () => S, _reset: () => { S = fresh(); save(); refreshBar(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

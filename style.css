@@ -1,7 +1,7 @@
 @font-face{font-family:'Lilita One';src:url('fonts/LilitaOne-Regular.ttf') format('truetype');font-display:swap}
 :root{--bg:#f6f1e7;--card:#fffdf8;--card2:#efe6d6;--fg:#2b261f;--mut:#6f675c;--acc:#3d7ea6;--ok:#2f9e68;--bad:#d4534a;--warn:#c98a12;--r:18px}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-text-size-adjust:100%}
-body{min-height:100vh;background-color:#0c122a;background-image:url('bg-lake.jpg?v=35');image-rendering:pixelated;background-size:cover;background-position:center top;background-attachment:fixed;background-repeat:no-repeat;color:#eef3ff}
+body{min-height:100vh;background-color:#0c122a;background-image:url('bg-lake.jpg?v=36');image-rendering:pixelated;background-size:cover;background-position:center top;background-attachment:fixed;background-repeat:no-repeat;color:#eef3ff}
 main > h2, main > h3, main > .q, main > p, main > .mut, main > details > summary, .busy, .busy .mut, .score{color:#12324f;text-shadow:0 1px 0 #ffffffcc,0 0 6px #ffffffaa}
 main > details > summary{color:#12324f}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#0b1533ee;border-bottom:3px solid #2f55d4;backdrop-filter:blur(8px);color:#eef3ff}
@@ -115,14 +115,14 @@ header.home::after{content:"";position:absolute;left:50%;bottom:6px;width:168px;
 .karaoke-open.gifbtn{margin-top:8px;width:100%}
 
 header.home{background:transparent;border-bottom:0;backdrop-filter:none}
-header.home h1{font-family:inherit;width:min(96vw,620px);height:118px;padding:0;background:url('title-music.gif?v=35') center/contain no-repeat;color:transparent;-webkit-text-fill-color:transparent;filter:none;letter-spacing:0;image-rendering:pixelated}
+header.home h1{font-family:inherit;width:min(96vw,620px);height:118px;padding:0;background:url('title-music.gif?v=36') center/contain no-repeat;color:transparent;-webkit-text-fill-color:transparent;filter:none;letter-spacing:0;image-rendering:pixelated}
 header.home h1::before,header.home h1::after{content:none}
 header.home::after{display:none}
 main > h2{font-weight:700}
 
 a.sheet{color:#2b261f;text-decoration:none}
 @media (min-width: 760px){
-  body{background-image:url('bg-lake-wide.jpg?v=35');background-size:cover;background-position:center center}
+  body{background-image:url('bg-lake-wide.jpg?v=36');background-size:cover;background-position:center center}
 }
 .lake-glimmer{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 main{position:relative;z-index:1}
@@ -213,12 +213,3 @@ body.has-duck main{padding-bottom:calc(132px + env(safe-area-inset-bottom))}
 
 body.has-duck .toast{bottom:calc(140px + env(safe-area-inset-bottom));z-index:25}
 
-.pond-flock{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
-.pond-flock canvas{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges}
-.pond-flock .swim{animation:pondSwim linear infinite}
-.pond-flock .bob{animation:pondBob 1.6s steps(2) infinite}
-@keyframes pondSwim{0%{transform:translateX(-18vw)}100%{transform:translateX(118vw)}}
-@keyframes pondSwimBack{0%{transform:translateX(118vw) scaleX(-1)}100%{transform:translateX(-18vw) scaleX(-1)}}
-@keyframes pondBob{0%,100%{margin-top:0}50%{margin-top:-3px}}
-.pond-flock .back{animation-name:pondSwimBack}
-@media (prefers-reduced-motion: reduce){.pond-flock .swim,.pond-flock .bob{animation:none}}
