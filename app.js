@@ -173,7 +173,7 @@ function renderSheet(sh) {
       : '<div class="card">This sheet has no facts yet. Add some to study it.</div>') +
     (sh.id === 'chapter-7-confederation-and-constitution' ? '<button class="btn karaoke-open" id="b-karaoke">🎤 Study karaoke</button>' : '');
   main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => startMode(sh, b.dataset.m));
-  const k = $('#b-karaoke'); if (k) k.onclick = () => go(() => renderKaraoke(), 'Study karaoke');
+  const k = $('#b-karaoke'); if (k) k.onclick = () => go(() => renderKaraokeList(), 'Study karaoke');
 }
 function startMode(sh, mode) {
   const title = MODES.find(m => m[0] === mode)[2];
@@ -186,26 +186,35 @@ function startMode(sh, mode) {
 
 // ---------- flashcards ----------
 function renderFlash(sh) {
-  let cards = window.Gen.shuffle(sh.facts || []), i = 0, again = [];
+  const all = (sh.facts || []).slice();
+  let deck = window.Gen.shuffle(all.slice());
+  const resetDeck = () => { deck = window.Gen.shuffle(all.slice()); draw(); };
+  const topBar = () => '<div class="flash-top"><p class="mut">' + deck.length + ' left</p><button class="btn small sec" id="b-reset">Reset deck</button></div>';
   const draw = () => {
-    if (i >= cards.length) {
-      main.innerHTML = '<div class="score">Done!</div><p style="text-align:center" class="mut">' + (again.length ? again.length + ' card' + (again.length > 1 ? 's' : '') + ' to practice again' : 'You knew them all') + '</p>' +
-        (again.length ? '<button class="btn" id="b-ag">Practice those again</button>' : '') + '<button class="btn sec" id="b-all">Start over</button>';
-      const a = $('#b-ag'); if (a) a.onclick = () => { cards = window.Gen.shuffle(again); again = []; i = 0; draw(); };
-      $('#b-all').onclick = () => { cards = window.Gen.shuffle(sh.facts); again = []; i = 0; draw(); };
+    if (!deck.length) {
+      main.innerHTML = topBar() + '<div class="score">Done!</div><p class="mut" style="text-align:center">You got them all.</p>';
+      $('#b-reset').onclick = resetDeck;
       return;
     }
-    const c = cards[i];
-    main.innerHTML = '<div class="prog"><div style="width:' + (i / cards.length * 100) + '%"></div></div><p class="mut">Card ' + (i + 1) + ' of ' + cards.length + '</p>' +
-      '<div class="flash" id="fc"><div class="in"><div class="f">' + esc(c.qa ? c.def : c.term) + '</div><div class="b">' + esc(c.qa ? c.term : c.def) + (c.context ? '<p class="mut">' + esc(c.context) + '</p>' : '') + '</div></div></div><p class="mut" style="text-align:center">Tap the card to flip it</p>' +
-      '<div class="row"><button class="btn bad" id="b-no">Again</button><button class="btn ok" id="b-yes">Got it</button></div>';
-    $('#fc').onclick = () => $('#fc').classList.toggle('flip');
-    $('#b-no').onclick = () => { again.push(c); i++; draw(); };
-    $('#b-yes').onclick = () => { i++; draw(); };
+    const c = deck[0];
+    main.innerHTML = topBar() +
+      '<div class="flash" id="fc"><div class="in"><div class="f"><span class="flash-tag">Question</span><div class="flash-text">' + esc(c.qa ? c.def : c.term) + '</div><span class="flash-hint">Tap to flip</span></div><div class="b"><span class="flash-tag">Answer</span><div class="flash-text">' + esc(c.qa ? c.term : c.def) + '</div>' + (c.context ? '<p class="flash-context">' + esc(c.context) + '</p>' : '') + '</div></div></div>' +
+      '<div class="row"><button class="btn flash-reshuffle" id="b-no">Reshuffle</button><button class="btn ok" id="b-yes">Got it</button></div>';
+    $('#b-reset').onclick = resetDeck;
+    $('#fc').onclick = () => { $('#fc').classList.toggle('flip'); flipSound(); };
+    $('#b-yes').onclick = () => { deck.shift(); draw(); };
+    $('#b-no').onclick = () => {
+      const card = deck.shift();
+      if (!deck.length) deck.push(card);
+      else {
+        const pos = 1 + Math.floor(Math.random() * deck.length);
+        deck.splice(pos, 0, card);
+      }
+      draw();
+    };
   };
   draw();
 }
-
 
 // ---------- answer sounds ----------
 let actx;
@@ -230,6 +239,27 @@ function sound(ok) {
       o.connect(g); g.connect(actx.destination);
       o.start(t); o.stop(t + 0.32);
     });
+  } catch (e) {}
+}
+
+function flipSound() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    actx ||= new AC();
+    if (actx.state === 'suspended') actx.resume();
+    const now = actx.currentTime;
+    const o = actx.createOscillator();
+    const g = actx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(420, now);
+    o.frequency.exponentialRampToValueAtTime(980, now + 0.08);
+    o.frequency.exponentialRampToValueAtTime(520, now + 0.18);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(0.14, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+    o.connect(g); g.connect(actx.destination);
+    o.start(now); o.stop(now + 0.22);
   } catch (e) {}
 }
 
@@ -332,15 +362,29 @@ function stopKaraoke() {
   document.body.classList.remove('karaoke-on');
   karaoke = null;
 }
-async function renderKaraoke() {
+const KARAOKE_SONGS = [
+  { id: 'two-great-houses', title: 'Two Great Houses', note: 'Study karaoke for the Constitution and the amendments.', audio: 'songs/two-great-houses.mp3', lyrics: 'songs/two-great-houses.json', duration: 169 },
+  { id: 'two-houses-one-voice', title: 'Two Houses, One Voice', note: 'K-pop version', audio: 'songs/two-houses-one-voice.mp3', lyrics: 'songs/two-houses-one-voice.json', duration: 200 }
+];
+function renderKaraokeList() {
+  stopKaraoke();
+  main.innerHTML = '<h2>Study karaoke</h2><p class="mut">Pick a song.</p>' +
+    KARAOKE_SONGS.map(s => '<button class="sheet song-pick" data-song="' + s.id + '"><div class="ph">🎤</div><div><b>' + esc(s.title) + '</b><span>' + esc(s.note) + '</span></div></button>').join('');
+  main.querySelectorAll('[data-song]').forEach(b => b.onclick = () => {
+    const song = KARAOKE_SONGS.find(s => s.id === b.dataset.song);
+    go(() => renderKaraoke(song), song.title);
+  });
+}
+async function renderKaraoke(song) {
+  song = song || KARAOKE_SONGS[0];
   stopKaraoke();
   document.body.classList.add('karaoke-on');
-  main.innerHTML = '<div class="card karaoke-card"><h2>Two Great Houses</h2><p class="mut">Study karaoke for the Constitution and the amendments.</p>' +
+  main.innerHTML = '<div class="card karaoke-card"><h2>' + esc(song.title) + '</h2><p class="mut">' + esc(song.note) + '</p>' +
     '<button class="btn" id="k-play">Play</button>' +
-    '<input id="k-seek" type="range" min="0" max="169" step="0.1" value="0" aria-label="Song position">' +
+    '<input id="k-seek" type="range" min="0" max="' + song.duration + '" step="0.1" value="0" aria-label="Song position">' +
     '<p class="mut" id="k-time">0:00</p>' +
     '<div class="karaoke-bar" id="karaoke-bar"><div class="lyric-cur">Press Play to sing along</div><div class="nxt"></div></div></div>';
-  const audio = new Audio('songs/two-great-houses.mp3');
+  const audio = new Audio(song.audio);
   audio.id = 'k-audio';
   audio.hidden = true;
   document.body.append(audio);
@@ -353,7 +397,7 @@ async function renderKaraoke() {
   const fmt = s => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); const r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
   const mine = karaoke;
   try {
-    const r = await fetch('songs/two-great-houses.json', { cache: 'no-cache' });
+    const r = await fetch(song.lyrics, { cache: 'no-cache' });
     const data = await r.json();
     if (karaoke !== mine) return;
     karaoke.data = data;
@@ -380,7 +424,7 @@ async function renderKaraoke() {
   function tick() {
     if (!karaoke) return;
     const t = audio.currentTime + 0.18;
-    if (timeEl) timeEl.textContent = fmt(audio.currentTime) + ' / ' + fmt(audio.duration || 169);
+    if (timeEl) timeEl.textContent = fmt(audio.currentTime) + ' / ' + fmt(audio.duration || song.duration);
     if (seek && document.activeElement !== seek) seek.value = String(audio.currentTime || 0);
     const hit = lineAt(t);
     const curEl = bar.querySelector('.lyric-cur');
