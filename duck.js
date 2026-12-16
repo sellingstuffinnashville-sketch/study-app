@@ -100,6 +100,18 @@
   function fresh() { return { v: 1, coins: START_COINS, active: 'muscovy', ducks: { muscovy: { xp: 0, name: 'Quackers', colors: {}, size: 'm' } }, items: [], wear: {}, treats: {}, boostUntil: 0, stats: {} }; }
   let S;
   function load() {
+    let reset = false;
+    try { reset = /(?:[?&])resetducks=1(?:&|$)/.test(location.search || ''); } catch (e) {}
+    if (reset) {
+      S = fresh();
+      save();
+      try {
+        const u = new URL(location.href);
+        u.searchParams.delete('resetducks');
+        history.replaceState(null, '', u.pathname + u.search + u.hash);
+      } catch (e) {}
+      return;
+    }
     try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
     if (!S || !S.ducks) S = fresh();
     if (!S.ducks[S.active]) S.active = Object.keys(S.ducks)[0];
@@ -141,7 +153,7 @@
     refreshBar();
     if (panel) render();
   };
-  art.src = 'duck-muscovy.png?v=36';
+  art.src = 'duck-muscovy.png?v=37';
   function hexRgb(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
   function isEdge(data, x, y) {
     const a = (xx, yy) => xx < 0 || yy < 0 || xx >= ART_W || yy >= ART_H || data[(yy * ART_W + xx) * 4 + 3] < 20;
