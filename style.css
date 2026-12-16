@@ -1,5 +1,6 @@
+@font-face{font-family:'Lilita One';src:url('fonts/LilitaOne-Regular.ttf') format('truetype');font-display:swap}
 :root{--bg:#f6f1e7;--card:#fffdf8;--card2:#efe6d6;--fg:#2b261f;--mut:#6f675c;--acc:#3d7ea6;--ok:#2f9e68;--bad:#d4534a;--warn:#c98a12;--r:18px}
-*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.45 'Lilita One',system-ui,sans-serif;-webkit-text-size-adjust:100%}
 body{min-height:100vh;background-color:#0c122a;background-image:url('bg-logo.jpg');background-size:cover;background-position:center top;background-attachment:fixed;background-repeat:no-repeat;color:#eef3ff}
 main > h2, main > h3, main > .q, main > p, main > .mut, main > details > summary, .busy, .busy .mut, .score{color:#eef3ff}
 main > details > summary{color:#c9dcff}
@@ -97,3 +98,5 @@ details summary{cursor:pointer;color:var(--acc);margin:8px 0}
 .song-pick{width:100%;text-align:left;font:inherit;color:#2b261f}
 
 .flash .f,.flash .b,.flash .flash-text{color:#fff}
+
+button,input,textarea,select{font-family:inherit}
