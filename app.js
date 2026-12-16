@@ -223,6 +223,33 @@ function renderFlash(sh) {
   draw();
 }
 
+
+// ---------- answer sounds ----------
+let actx;
+function sound(ok) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    actx ||= new AC();
+    if (actx.state === 'suspended') actx.resume();
+    const now = actx.currentTime;
+    const notes = ok ? [523.25, 659.25, 783.99, 1046.5] : [196, 146.83];
+    const step = ok ? 0.09 : 0.18;
+    notes.forEach((f, n) => {
+      const o = actx.createOscillator();
+      const g = actx.createGain();
+      o.type = ok ? 'triangle' : 'square';
+      const t = now + n * step;
+      o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(ok ? 0.16 : 0.12, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (ok ? 0.18 : 0.28));
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + 0.32);
+    });
+  } catch (e) {}
+}
+
 // ---------- quiz runner (multiple choice / true or false / fill in the blank / matching / mixed) ----------
 function runQuiz(sh, qs, mode) {
   let i = 0, right = 0; const missed = [];
@@ -236,6 +263,7 @@ function runQuiz(sh, qs, mode) {
       main.querySelectorAll('.opt').forEach(b => b.onclick = () => {
         const pick = q.options[+b.dataset.k], ok = pick === q.answer;
         main.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (q.options[+x.dataset.k] === q.answer) x.classList.add('right'); });
+        sound(ok);
         if (!ok) { b.classList.add('wrong'); missed.push(q); } else right++;
         $('#after').innerHTML = (q.context ? '<div class="fb close">' + esc(q.context) + '</div>' : '') + nextBtn; $('#b-next').onclick = next;
       });
@@ -245,6 +273,7 @@ function runQuiz(sh, qs, mode) {
       main.querySelectorAll('.opt').forEach(b => b.onclick = () => {
         const ok = (b.dataset.v === '1') === q.answer;
         main.querySelectorAll('.opt').forEach(x => { x.disabled = true; if ((x.dataset.v === '1') === q.answer) x.classList.add('right'); });
+        sound(ok);
         if (ok) right++; else { b.classList.add('wrong'); missed.push(q); }
         $('#after').innerHTML = (q.answer ? '' : '<div class="fb bad">False. ' + esc(q.term) + ': ' + esc(q.correct) + '</div>') + (q.context ? '<div class="fb close">' + esc(q.context) + '</div>' : '') + nextBtn; $('#b-next').onclick = next;
       });
@@ -257,6 +286,7 @@ function runQuiz(sh, qs, mode) {
         const fb = r.result === 'exact' ? '<div class="fb ok">✅ Correct!</div>'
           : r.result === 'close' ? '<div class="fb close">✅ Correct! Watch the spelling: <b>' + esc(q.answer) + '</b></div>'
           : '<div class="fb bad">❌ Not quite. The answer is <b>' + esc(q.answer) + '</b></div>';
+        sound(r.result !== 'wrong');
         if (r.result === 'wrong') missed.push(q); else right++;
         $('#after').innerHTML = fb + (q.context ? '<div class="fb close">' + esc(q.context) + '</div>' : '') + nextBtn; $('#b-next').onclick = next; $('#b-next').focus();
       };
@@ -273,10 +303,10 @@ function runQuiz(sh, qs, mode) {
       main.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { if (b.classList.contains('done')) return; main.querySelectorAll('[data-l]').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); sel = b; });
       main.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
         if (!sel || b.classList.contains('done')) return;
-        if (sel.dataset.l === b.dataset.r) { sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel = null; done++;
+        if (sel.dataset.l === b.dataset.r) { sound(true); sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel = null; done++;
           if (done === pairs.length) { const ok = mistakes === 0; if (ok) right++; else missed.push(q);
             $('#after').innerHTML = '<div class="fb ' + (ok ? 'ok">✅ All matched!' : 'close">All matched with ' + mistakes + ' miss' + (mistakes > 1 ? 'es' : '')) + '</div>' + nextBtn; $('#b-next').onclick = next; }
-        } else { mistakes++; b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 500); }
+        } else { sound(false); mistakes++; b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 500); }
       });
     }
   }
