@@ -1,18 +1,11 @@
 :root{--bg:#f6f1e7;--card:#fffdf8;--card2:#efe6d6;--fg:#2b261f;--mut:#6f675c;--acc:#3d7ea6;--ok:#2f9e68;--bad:#d4534a;--warn:#c98a12;--r:18px}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-text-size-adjust:100%}
-body{min-height:100vh;background-color:#7ec8f5;background-image:
-radial-gradient(circle at 12% 18%, #ffe27a 0 18px, transparent 19px),
-radial-gradient(circle at 88% 12%, #ff8fab 0 14px, transparent 15px),
-radial-gradient(circle at 78% 78%, #8be0b0 0 22px, transparent 23px),
-radial-gradient(circle at 18% 82%, #ffb703 0 16px, transparent 17px),
-radial-gradient(circle at 50% 8%, #fff 0 7px, transparent 8px),
-radial-gradient(circle at 32% 42%, #ffffffaa 0 5px, transparent 6px),
-radial-gradient(circle at 66% 36%, #fff6 0 6px, transparent 7px),
-linear-gradient(160deg,#8ed0ff 0%,#c9b6ff 38%,#ffd6a5 72%,#9be7c4 100%);
-background-attachment:fixed}
-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#fff6d8ee;border-bottom:3px solid #ffb703;backdrop-filter:blur(8px)}
+body{min-height:100vh;background-color:#0c122a;background-image:url('bg-logo.jpg');background-size:cover;background-position:center top;background-attachment:fixed;background-repeat:no-repeat;color:#eef3ff}
+main > h2, main > h3, main > .q, main > p, main > .mut, main > details > summary, .busy, .busy .mut, .score{color:#eef3ff}
+main > details > summary{color:#c9dcff}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#0b1533ee;border-bottom:3px solid #2f55d4;backdrop-filter:blur(8px);color:#eef3ff}
 header h1{flex:1;margin:0;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hdrbtn{background:none;border:0;color:var(--acc);font-size:16px;padding:6px 4px}
+.hdrbtn{background:none;border:0;color:#c9dcff;font-size:16px;padding:6px 4px}
 .pill{font-size:12px;color:var(--mut);border:1px solid #e0d4c2;border-radius:99px;padding:2px 8px;white-space:nowrap}
 .pill:empty{display:none}
 main{max-width:640px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
@@ -86,3 +79,4 @@ details summary{cursor:pointer;color:var(--acc);margin:8px 0}
 .modes .mode:nth-child(6){background:#ffe8d2;border-color:#f0c090}
 .mode:active{transform:scale(.98)}
 .karaoke-card{border:3px solid #ffd166}
+.card,.sheet,.mode,.opt,.flash .f,.flash .b,.fact,.line,.match button,input,textarea,.btn.sec{color:#2b261f}
