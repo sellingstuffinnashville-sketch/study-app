@@ -1,7 +1,7 @@
 @font-face{font-family:'Lilita One';src:url('fonts/LilitaOne-Regular.ttf') format('truetype');font-display:swap}
 :root{--bg:#f6f1e7;--card:#fffdf8;--card2:#efe6d6;--fg:#2b261f;--mut:#6f675c;--acc:#3d7ea6;--ok:#2f9e68;--bad:#d4534a;--warn:#c98a12;--r:18px}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-text-size-adjust:100%}
-body{min-height:100vh;background-color:#0c122a;background-image:url('bg-lake.jpg?v=38');image-rendering:pixelated;background-size:cover;background-position:center top;background-attachment:fixed;background-repeat:no-repeat;color:#eef3ff}
+body{min-height:100vh;background-color:#0c122a;background-image:url('bg-lake.jpg?v=39');image-rendering:pixelated;background-size:cover;background-position:center top;background-attachment:fixed;background-repeat:no-repeat;color:#eef3ff}
 main > h2, main > h3, main > .q, main > p, main > .mut, main > details > summary, .busy, .busy .mut, .score{color:#12324f;text-shadow:0 1px 0 #ffffffcc,0 0 6px #ffffffaa}
 main > details > summary{color:#12324f}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#0b1533ee;border-bottom:3px solid #2f55d4;backdrop-filter:blur(8px);color:#eef3ff}
@@ -75,11 +75,12 @@ details summary{cursor:pointer;color:var(--acc);margin:8px 0}
 
 .karaoke-open{margin-top:12px;background:#c45c26}
 .karaoke-card input[type=range]{width:100%;margin:12px 0 4px;accent-color:#c45c26}
-.karaoke-bar{margin-top:12px;min-height:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:14px 12px;border-radius:14px;background:#1c160f;color:#c8b894;text-align:center;font:800 18px/1.25 Georgia,serif;letter-spacing:.02em}
-.karaoke-bar .lyric-cur span{display:inline-block;transform-origin:50% 85%;margin:0 .12em;opacity:.72;color:#c8b894;vertical-align:baseline;transition:color .1s linear,opacity .1s linear}
-.karaoke-bar .lyric-cur span.on{color:#ffe9a0;opacity:1;text-shadow:0 0 8px #e8c76acc,0 0 2px #fff8}
-.karaoke-bar .lyric-cur span.gone{opacity:.9;color:#d8c890}
-.karaoke-bar .nxt{font-size:13px;opacity:.45;color:#a89870;max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.karaoke-bar{margin-top:12px;min-height:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px 12px;border-radius:0;background:#fde3df;border:4px solid #3b2418;box-shadow:4px 4px 0 #3b241899,inset -4px -4px 0 #f1c2bb,inset 4px 4px 0 #fff4f1;color:#2a1a12;text-align:center;font:700 22px/1.25 'Pixelify Sans',sans-serif;letter-spacing:0}
+.karaoke-bar .lyric-cur{color:#2a1a12}
+.karaoke-bar .lyric-cur span{display:inline-block;transform-origin:50% 85%;margin:0 .12em;opacity:.78;color:#2a1a12;vertical-align:baseline;transition:color .1s linear,opacity .1s linear}
+.karaoke-bar .lyric-cur span.on{color:#d8383c;opacity:1;text-shadow:2px 2px 0 #3b241833}
+.karaoke-bar .lyric-cur span.gone{opacity:1;color:#3b2418}
+.karaoke-bar .nxt{font-size:16px;opacity:.8;color:#7a5a4a;max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .modes .mode:nth-child(1){background:#ffe1df;border-color:#f0a8a4}
 .modes .mode:nth-child(2){background:#dceeff;border-color:#9cc4ea}
@@ -115,14 +116,14 @@ header.home::after{content:"";position:absolute;left:50%;bottom:6px;width:168px;
 .karaoke-open.gifbtn{margin-top:8px;width:100%}
 
 header.home{background:transparent;border-bottom:0;backdrop-filter:none}
-header.home h1{font-family:inherit;width:min(96vw,620px);height:118px;padding:0;background:url('title-music.gif?v=38') center/contain no-repeat;color:transparent;-webkit-text-fill-color:transparent;filter:none;letter-spacing:0;image-rendering:pixelated}
+header.home h1{font-family:inherit;width:min(96vw,620px);height:118px;padding:0;background:url('title-music.gif?v=39') center/contain no-repeat;color:transparent;-webkit-text-fill-color:transparent;filter:none;letter-spacing:0;image-rendering:pixelated}
 header.home h1::before,header.home h1::after{content:none}
 header.home::after{display:none}
 main > h2{font-weight:700}
 
 a.sheet{color:#2b261f;text-decoration:none}
 @media (min-width: 760px){
-  body{background-image:url('bg-lake-wide.jpg?v=38');background-size:cover;background-position:center center}
+  body{background-image:url('bg-lake-wide.jpg?v=39');background-size:cover;background-position:center center}
 }
 .lake-glimmer{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 main{position:relative;z-index:1}

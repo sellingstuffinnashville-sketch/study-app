@@ -153,7 +153,7 @@
     refreshBar();
     if (panel) render();
   };
-  art.src = 'duck-muscovy.png?v=38';
+  art.src = 'duck-muscovy.png?v=39';
   function hexRgb(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
   function isEdge(data, x, y) {
     const a = (xx, yy) => xx < 0 || yy < 0 || xx >= ART_W || yy >= ART_H || data[(yy * ART_W + xx) * 4 + 3] < 20;
