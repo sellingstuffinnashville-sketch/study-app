@@ -380,17 +380,14 @@ async function renderKaraoke() {
   main.innerHTML = '<div class="card karaoke-card"><h2>Two Great Houses</h2><p class="mut">Study karaoke for the Constitution and the amendments.</p>' +
     '<button class="btn" id="k-play">Play</button>' +
     '<input id="k-seek" type="range" min="0" max="169" step="0.1" value="0" aria-label="Song position">' +
-    '<p class="mut" id="k-time">0:00</p></div>';
+    '<p class="mut" id="k-time">0:00</p>' +
+    '<div class="karaoke-bar" id="karaoke-bar"><div class="lyric-cur">Press Play to sing along</div><div class="nxt"></div></div></div>';
   const audio = new Audio('songs/two-great-houses.mp3');
   audio.id = 'k-audio';
   audio.hidden = true;
   document.body.append(audio);
   audio.preload = 'auto';
-  const bar = document.createElement('div');
-  bar.id = 'karaoke-bar';
-  bar.className = 'karaoke-bar';
-  bar.innerHTML = '<div class="lyric-cur">Press Play to sing along</div><div class="nxt"></div>';
-  document.body.append(bar);
+  const bar = document.getElementById('karaoke-bar');
   karaoke = { audio, raf: 0, data: null, lineKey: '' };
   const play = $('#k-play');
   const seek = $('#k-seek');
