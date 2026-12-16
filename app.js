@@ -571,7 +571,7 @@ async function renderKaraoke(song) {
 }
 
 // ---------- start ----------
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 function sheetFromUrl() {
   var m = /[?&]sheet=([^&]+)/.exec(location.search || '');
   return m ? decodeURIComponent(m[1]) : '';

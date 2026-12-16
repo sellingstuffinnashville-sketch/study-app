@@ -1,7 +1,7 @@
 // Study App service worker. App files are precached so the app opens offline. Same-origin files are
 // network-first with a short timeout (same pattern as Pull List). CDN libraries (OCR and PDF reader) are cached
 // once they are first used. Sync calls to Apps Script are never cached.
-const V = 'study-app-v30';
+const V = 'study-app-v31';
 const SHELL = ['./', 'index.html', 'style.css', 'fuzzy.js', 'generator.js', 'reader.js', 'app.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'sheets/index.json', 'sheets/chapter-7-confederation-and-constitution.json', 'sheets/literature-unit-4-study-guide.json', 'bg-lake.jpg', 'bg-lake-wide.jpg', 'title-music.gif', 'songs/constitutions-song.json', 'songs/two-houses-one-voice.json', 'songs/walk-in-the-spirit.json', 'songs/freedom-songs.json', 'icons/history.svg', 'icons/literature.svg', 'fonts/LilitaOne-Regular.ttf', 'buttons/multiple_choice.gif', 'buttons/flashcards.gif', 'buttons/true_or_false.gif', 'buttons/fill_in_the_blank.gif', 'buttons/matching.gif', 'buttons/mixed_quiz.gif', 'buttons/study_karaoke.gif'];
 const CDN = ['cdn.jsdelivr.net', 'tessdata.projectnaptha.com'];
@@ -25,7 +25,7 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const c = await caches.open(V);
     const cached = await c.match(e.request, { ignoreSearch: true }) || (e.request.mode === 'navigate' ? await c.match('index.html') : null);
-    const net = fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()).catch(() => {}); return r; });
+    const net = fetch(e.request, { cache: 'no-store' }).then(r => { if (r.ok) c.put(e.request, r.clone()).catch(() => {}); return r; });
     if (!cached) return net.catch(() => c.match('index.html'));
     const timeout = new Promise(ok => setTimeout(() => ok(null), 3500));
     try { return (await Promise.race([net, timeout])) || cached; } catch (err) { return cached; }
