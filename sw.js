@@ -1,9 +1,9 @@
 // Study App service worker. App files are precached so the app opens offline. Same-origin files are
 // network-first with a short timeout (same pattern as Pull List). CDN libraries (OCR and PDF reader) are cached
 // once they are first used. Sync calls to Apps Script are never cached.
-const V = 'study-app-v27';
+const V = 'study-app-v29';
 const SHELL = ['./', 'index.html', 'style.css', 'fuzzy.js', 'generator.js', 'reader.js', 'app.js',
-  'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'sheets/index.json', 'sheets/literature-unit-4-study-guide.json', 'bg-galaxy.jpg', 'songs/constitutions-song.json', 'songs/two-houses-one-voice.json', 'songs/walk-in-the-spirit.json', 'songs/freedom-songs.json', 'icons/history.svg', 'icons/literature.svg', 'fonts/LilitaOne-Regular.ttf', 'buttons/multiple_choice.gif', 'buttons/flashcards.gif', 'buttons/true_or_false.gif', 'buttons/fill_in_the_blank.gif', 'buttons/matching.gif', 'buttons/mixed_quiz.gif', 'buttons/study_karaoke.gif'];
+  'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'sheets/index.json', 'sheets/literature-unit-4-study-guide.json', 'bg-lake.jpg', 'title-ducks.png', 'songs/constitutions-song.json', 'songs/two-houses-one-voice.json', 'songs/walk-in-the-spirit.json', 'songs/freedom-songs.json', 'icons/history.svg', 'icons/literature.svg', 'fonts/LilitaOne-Regular.ttf', 'buttons/multiple_choice.gif', 'buttons/flashcards.gif', 'buttons/true_or_false.gif', 'buttons/fill_in_the_blank.gif', 'buttons/matching.gif', 'buttons/mixed_quiz.gif', 'buttons/study_karaoke.gif'];
 const CDN = ['cdn.jsdelivr.net', 'tessdata.projectnaptha.com'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('study-app-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
