@@ -3,33 +3,54 @@
 'use strict';
 (function () {
   const KEY = 'btt-duck-v1';
-  const W = 24, H = 28;
+  const W = 45, H = 45;
   // Base sprite. K outline, H head, F face, e eye shine, k eye, Y bill, B body, b body shade, W wing, L feet.
   const SPRITE = [
-    '', '', '', '', '',
-    '..........KKKKK',
-    '.........KHHHHHK',
-    '........KHHHHHHHK',
-    '........KHHFFFFFK',
-    '........KHFFFeFFFKK',
-    '........KHFFFkFFFYYK',
-    '........KHHFFFFFYYYYK',
-    '........KBHHFFKKYYYYK',
-    '.........KBBBBK.KKKK',
-    '..........KBBBK',
-    '..........KBBBBK',
-    '..KK.....KBBBBBBK',
-    '.KBBK...KBBBBBBBBK',
-    '.KBBBKKKBBBBBBBBBBK',
-    '..KBBBWWWWWWBBBBBBK',
-    '..KBBWWWWWWWWBBBBBK',
-    '...KBBWWWWWWBBBBBBK',
-    '...KbbBBWWWBBBBBBK',
-    '....KbbbbbbbbbbbK',
-    '.....KKKKKKKKKKK',
-    '........LL...LL',
-    '.......LLL..LLL',
-    ''
+    '.............................................',
+    '.............................................',
+    '.............................................',
+    '.............................................',
+    '.............................................',
+    '.............................................',
+    '.................KKKKKK......................',
+    '...............KKHHHHHHKK....................',
+    '..............KHHhHHHHHHHK...................',
+    '.............KHHhHHHHHHHHHK..................',
+    '............KHHHHHHHHHHHHHHK.................',
+    '............KHHHFFFFFFFFHHK..................',
+    '...........KHHFFwwwwwFFFFHK..................',
+    '...........KHFFFwweeewFFFKKKK................',
+    '...........KHFFFwekkeFFFFKYYYYKK.............',
+    '...........KHFFFFekkeFFFFKYYYYYYK............',
+    '...........KHFFFFFkkFFFFFKYYYyYYYYK..........',
+    '...........KHFFFfFFFFFfffKYYkYYYYYYK.........',
+    '...........KHFFfFFffFFFfFKYYYYYyYYYK.........',
+    '............KHFFFFFFFFFFK.KKYYYYYKK..........',
+    '............KHHFFFFFFFHK...KKYYKK............',
+    '.............KHHFFFFFHK......KKK.............',
+    '..............KHHHHHHK.......................',
+    '..............KHHHHHHK.......................',
+    '.............KBBnnnBBBK......................',
+    '............KBBBBBBBBBBK.....................',
+    '...........KBBcBBBBBBBBBK....................',
+    '....KKK...KBBBBBBBBBBBBBBK...................',
+    '...KBBBK.KBBBBcBBBBBBBBBBBBK.................',
+    '..KBBBBBKKBBBBBBBBBBBBBBBBBK.................',
+    '..KBBBBBBBBBBBBBBBBBBBBBBBBK.................',
+    '...KBBBWWWWWWWWBBBBBcBBBBBBBK................',
+    '...KBBWWWWWWWWWWBBBBBBBBBBBBK................',
+    '...KBBWWsWWsWWWWBBBBBBBBBBBK.................',
+    '....KBWWWWWWWWWWBBBBBcBBBBK..................',
+    '....KBBWWssWWsWWBBBBBBBBBK...................',
+    '.....KBBWWWWWWWBBBBBBBBBK....................',
+    '.....KBBBWWWWBBBBBBBBBBK.....................',
+    '......KBBBBBBBBBBBBBBBK......................',
+    '.......KbBBBBBBBBBBBbK.......................',
+    '........KbbbbbbbbbbbbK.......................',
+    '.........KKKKKKKKKKKK........................',
+    '...........LLL....LLL........................',
+    '..........LLLLL..LLLLL.......................',
+    '..........lLlLl..lLlLl.......................'
   ];
   const DUCKS = [
     { id: 'muscovy', name: 'Muscovy', price: 0, c: { H: '#2a2530', F: '#d8383c', B: '#2a2530', W: '#f2f0ea', Y: '#f0a7a0', L: '#e08a3a' } },
@@ -41,23 +62,23 @@
   ];
   // Accessories. Each is a pixel overlay at x,y on the same 24x28 grid as the duck.
   const ITEMS = [
-    { id: 'tophat', slot: 'hat', name: 'Top hat', price: 60, x: 8, y: 0, p: { K: '#141018', T: '#26202e', R: '#d23b3b' },
+    { id: 'tophat', slot: 'hat', name: 'Top hat', price: 60, x: 14, y: 0, p: { K: '#141018', T: '#26202e', R: '#d23b3b' },
       g: ['..KKKKK..', '..KTTTK..', '..KTTTK..', '..KRRRK..', 'KKKKKKKKK'] },
-    { id: 'party', slot: 'hat', name: 'Party hat', price: 40, x: 10, y: 0, p: { K: '#141018', P: '#ff4fa3', Q: '#4fd1ff', S: '#ffe14f' },
+    { id: 'party', slot: 'hat', name: 'Party hat', price: 40, x: 17, y: 0, p: { K: '#141018', P: '#ff4fa3', Q: '#4fd1ff', S: '#ffe14f' },
       g: ['..S..', '.KPK.', '.KQK.', 'KPPPK', 'KQQQK'] },
-    { id: 'crown', slot: 'hat', name: 'Crown', price: 120, x: 9, y: 1, p: { G: '#ffcc22', D: '#b8860b', R: '#e0303a', B: '#3a7bff' },
+    { id: 'crown', slot: 'hat', name: 'Crown', price: 120, x: 15, y: 0, p: { G: '#ffcc22', D: '#b8860b', R: '#e0303a', B: '#3a7bff' },
       g: ['G..G..G', 'GG.G.GG', 'GGGGGGG', 'DRDBDRD'] },
-    { id: 'beanie', slot: 'hat', name: 'Beanie', price: 50, x: 9, y: 1, p: { K: '#141018', N: '#3a7bff', M: '#ffffff', P: '#ffffff' },
+    { id: 'beanie', slot: 'hat', name: 'Beanie', price: 50, x: 15, y: 0, p: { K: '#141018', N: '#3a7bff', M: '#ffffff', P: '#ffffff' },
       g: ['...P...', '..KKK..', '.KNNNK.', 'KNNNNNK', 'KMMMMMK'] },
-    { id: 'headbow', slot: 'hat', name: 'Pink bow', price: 35, x: 8, y: 3, p: { K: '#7a1f4a', P: '#ff6fb5', L: '#ffb3d9' },
+    { id: 'headbow', slot: 'hat', name: 'Pink bow', price: 35, x: 15, y: 1, p: { K: '#7a1f4a', P: '#ff6fb5', L: '#ffb3d9' },
       g: ['PP.PP', 'PLKLP', 'PPKPP', 'P...P'] },
-    { id: 'glasses', slot: 'eyes', name: 'Round glasses', price: 40, x: 9, y: 9, p: { G: '#f0e6c8' },
-      g: ['...GGGG', 'GGGG..G', '...GGGG'] },
-    { id: 'shades', slot: 'eyes', name: 'Sunglasses', price: 60, x: 9, y: 9, p: { S: '#101014', w: '#9fe7ff' },
-      g: ['...SSSSS', 'SSSSwSSS', '....SSS.'] },
-    { id: 'scarf', slot: 'neck', name: 'Scarf', price: 45, x: 9, y: 13, p: { R: '#e0303a', w: '#ffffff' },
+    { id: 'glasses', slot: 'eyes', name: 'Round glasses', price: 40, x: 13, y: 12, p: { G: '#f4e7b2' },
+      g: ['.GGGG.', 'G....G', 'G....G', '.GGGG.', '..GG..'] },
+    { id: 'shades', slot: 'eyes', name: 'Sunglasses', price: 60, x: 13, y: 12, p: { S: '#101014', w: '#9fe7ff' },
+      g: ['SS.SSS', 'SwSSSS', 'SS.SSS'] },
+    { id: 'scarf', slot: 'neck', name: 'Scarf', price: 45, x: 12, y: 20, p: { R: '#e0303a', w: '#ffffff' },
       g: ['.RRRRRR', 'RRwRRwR', '.RRRRRRR', '..RR', '..Rw'] },
-    { id: 'bowtie', slot: 'neck', name: 'Bow tie', price: 35, x: 10, y: 14, p: { R: '#e0303a', K: '#6a0f14' },
+    { id: 'bowtie', slot: 'neck', name: 'Bow tie', price: 35, x: 13, y: 21, p: { R: '#e0303a', K: '#6a0f14' },
       g: ['RR.RR', 'RRKRR', 'RR.RR'] }
   ];
   const TREATS = [
@@ -72,7 +93,7 @@
   ];
   const COLORS = ['#2a2530', '#f4f6fb', '#ffd23f', '#9a7b5c', '#1f8a4c', '#3a7bff', '#7a4de0', '#ff6fb5', '#d8383c', '#ff7a1a', '#58e0ff', '#e0a010'];
   const PARTS = [['B', 'Body'], ['H', 'Head'], ['F', 'Face'], ['W', 'Wing'], ['Y', 'Bill']];
-  const SIZES = [['s', 'Small', 2], ['m', 'Medium', 3], ['l', 'Large', 4]];
+  const SIZES = [['s', 'Small', 1], ['m', 'Medium', 2], ['l', 'Large', 3]];
   const MIN_MS = 3000, QUIZ_CAP = 60, START_COINS = 20;
 
   // ---------- saved state ----------
@@ -99,10 +120,11 @@
   function paletteFor(d, id) {
     const base = Object.assign({}, typeOf(id).c, d.colors || {});
     const dark = (parseInt(base.B.slice(1), 16) >> 16) < 70 && ((parseInt(base.B.slice(1), 16) >> 8) & 255) < 70;
-    return { K: dark ? '#0b0910' : shade(base.B, 0.35), H: base.H, F: base.F, B: base.B, b: dark ? '#17131c' : shade(base.B, 0.78), W: base.W, Y: base.Y, L: base.L || '#e08a3a', e: '#ffffff', k: '#0b0910' };
+    return { K: dark ? '#0b0910' : shade(base.B, 0.35), H: base.H, h: shade(base.H, 1.35), n: shade(base.H, 0.72), F: base.F, f: shade(base.F, 0.72), B: base.B, c: shade(base.B, 1.28), b: dark ? '#17131c' : shade(base.B, 0.72), W: base.W, s: shade(base.W, 0.78), w: '#ffffff', Y: base.Y, y: shade(base.Y, 0.78), L: base.L || '#e08a3a', l: shade(base.L || '#e08a3a', 0.72), e: '#ffffff', k: '#0b0910' };
   }
-  function paint(ctx, rows, pal, ox, oy, s) {
-    rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const c = row[x]; if (c === '.' || c === ' ' || !pal[c]) continue; ctx.fillStyle = pal[c]; ctx.fillRect((ox + x) * s, (oy + y) * s, s, s); } });
+  function paint(ctx, rows, pal, ox, oy, s, m) {
+    m = m || 1;
+    rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const c = row[x]; if (c === '.' || c === ' ' || !pal[c]) continue; ctx.fillStyle = pal[c]; ctx.fillRect((ox + x * m) * s, (oy + y * m) * s, s * m, s * m); } });
   }
   function drawDuck(cv, opt) {
     opt = opt || {};
@@ -111,7 +133,7 @@
     cv.width = W * s; cv.height = H * s;
     const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, cv.width, cv.height);
     paint(ctx, SPRITE, paletteFor(d, id), 0, 0, s);
-    ['neck', 'eyes', 'hat'].forEach(slot => { const it = ITEMS.find(i => i.id === wear[slot]); if (it) paint(ctx, it.g, it.p, it.x, it.y, s); });
+    ['neck', 'eyes', 'hat'].forEach(slot => { const it = ITEMS.find(i => i.id === wear[slot]); if (it) paint(ctx, it.g, it.p, it.x, it.y, s, it.slot === 'eyes' ? 1 : 2); });
     return cv;
   }
   function drawGrid(cv, g, p, s) {
@@ -202,11 +224,12 @@
     tab = t || tab; if (panel) panel.remove();
     panel = mk('div', 'duckpanel'); panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'My duck');
     panel.innerHTML = '<div class="dp-box"><div class="dp-top"><b>DUCK POND</b><span class="dp-coins" id="dp-coins"></span><button class="dp-x" id="dp-x" aria-label="Close">X</button></div>' +
-      '<div class="dp-tabs">' + [['duck', 'My duck'], ['shop', 'Shop'], ['ducks', 'Ducks'], ['style', 'Style']].map(([k, n]) => '<button data-tab="' + k + '" class="' + (k === tab ? 'on' : '') + '">' + n + '</button>').join('') + '</div><div class="dp-body" id="dp-body"></div></div>';
+      '<div class="dp-tabs">' + [['duck', 'My duck'], ['shop', 'Shop'], ['ducks', 'Ducks'], ['style', 'Style']].map(([k, n]) => '<button data-tab="' + k + '" class="' + (k === tab ? 'on' : '') + '">' + n + '</button>').join('') + '</div><div class="dp-body" id="dp-body"></div><div class="dp-backbar"><button class="dp-back" id="dp-back" type="button">Back</button></div></div>';
     document.body.append(panel);
     panel.onclick = e => { if (e.target === panel) closePanel(); };
     panel.querySelector('#dp-x').onclick = closePanel;
-    panel.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; panel.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); render(); });
+    panel.querySelector('#dp-back').onclick = closePanel;
+    panel.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; panel.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); render(); const body = panel.querySelector('#dp-body'); if (body) body.scrollTop = 0; });
     render();
   }
   function closePanel() { if (panel) panel.remove(); panel = null; refreshBar(); }
@@ -217,7 +240,7 @@
     ({ duck: renderDuck, shop: renderShop, ducks: renderDucks, style: renderStyle })[tab](body);
   }
   function stage(body, scale) {
-    const st = mk('div', 'dp-stage'); const cv = mk('canvas', 'px dp-big'); drawDuck(cv, { scale: scale || 6 }); st.append(cv); body.append(st); return st;
+    const st = mk('div', 'dp-stage'); const cv = mk('canvas', 'px dp-big'); drawDuck(cv, { scale: scale || 4 }); st.append(cv); body.append(st); return st;
   }
   function renderDuck(body) {
     const d = cur(), L = levelOf(d.xp), lo = need(L), hi = need(L + 1);
@@ -267,7 +290,7 @@
       ITEMS.filter(i => i.slot === slot).forEach(it => {
         const own = S.items.includes(it.id), on = S.wear[slot] === it.id;
         const b = mk('button', 'dp-item' + (on ? ' on' : '')); b.dataset.item = it.id;
-        b.append(drawDuck(mk('canvas', 'px'), { scale: 3, wear: { [slot]: it.id } }));
+        b.append(drawDuck(mk('canvas', 'px'), { scale: 2, wear: { [slot]: it.id } }));
         b.append(mk('span', '', esc(it.name) + '<em>' + (on ? 'Wearing' : own ? 'Put on' : it.price + ' coins') + '</em>'));
         b.onclick = () => {
           if (on) { delete S.wear[slot]; save(); render(); refreshBar(); return; }
@@ -284,7 +307,7 @@
     DUCKS.forEach(t => {
       const own = !!S.ducks[t.id], on = S.active === t.id;
       const b = mk('button', 'dp-item' + (on ? ' on' : '')); b.dataset.duck = t.id;
-      b.append(drawDuck(mk('canvas', 'px'), { id: t.id, duck: S.ducks[t.id] || { colors: {} }, scale: 3 }));
+      b.append(drawDuck(mk('canvas', 'px'), { id: t.id, duck: S.ducks[t.id] || { colors: {} }, scale: 2 }));
       b.append(mk('span', '', esc(own ? (S.ducks[t.id].name || t.name) : t.name) + (own ? '<small>LV ' + levelOf(S.ducks[t.id].xp) + '</small>' : '') + '<em>' + (on ? 'Active' : own ? 'Use' : t.price + ' coins') + '</em>'));
       b.onclick = () => {
         if (on) return;
@@ -297,7 +320,7 @@
   }
   function renderStyle(body) {
     const d = cur();
-    stage(body, 5);
+    stage(body, 4);
     const nm = mk('label', 'dp-field', 'Name <input id="dp-nameinp" maxlength="14" autocomplete="off" value="' + esc(d.name || '') + '">');
     body.append(nm);
     const inp = nm.querySelector('input');
@@ -314,7 +337,56 @@
     const rs = mk('button', 'dp-chip wide', 'Reset colors'); rs.onclick = () => { d.colors = {}; save(); render(); refreshBar(); }; body.append(rs);
   }
 
-  function init() { load(); buildBar(); setInterval(() => { if (bar) refreshBar(); }, 60000); }
+
+  // Small flock swimming on the lake.
+  const FLOCK = [
+"..........KKKK......",
+".........KHHHHKK....",
+"........KHHkkHHKYYK.",
+"........KHHHHHHKYYYK",
+".........KHHHHKKKK..",
+"..KK......KBBBBK....",
+".KBBK...KBBBBBBBBK..",
+".KBBBKKKBBBBBBBBBK..",
+"..KBBWWWWWWBBBBBBK..",
+"...KBWWWWWWBBBBBK...",
+"....KbbbbbbbbbbK....",
+".....KKKKKKKKKK....."
+  ];
+  const FLOCK_COLORS = [
+    { K:'#1a140c', H:'#2f6b3a', B:'#8a6848', W:'#d9d3c8', Y:'#e0b43a', b:'#6e5238', k:'#111' },
+    { K:'#3a2a08', H:'#ffd23f', B:'#ffd23f', W:'#ffe680', Y:'#ff7a1a', b:'#e0b020', k:'#111' },
+    { K:'#1a140c', H:'#f4f6fb', B:'#f4f6fb', W:'#cfd8e8', Y:'#ff9a2e', b:'#d5dbe6', k:'#111' },
+    { K:'#120e16', H:'#2a2530', B:'#2a2530', W:'#f2f0ea', Y:'#f0a7a0', b:'#1a1620', k:'#111' },
+    { K:'#1a1030', H:'#3b2a8f', B:'#2b1f6b', W:'#58e0ff', Y:'#ff6ad5', b:'#221858', k:'#111' }
+  ];
+  function buildFlock() {
+    const host = document.querySelector('.pond-flock');
+    if (!host || host.childElementCount) return;
+    const spots = [
+      { top: '58%', dur: 22, delay: -2, scale: 2, back: false, c: 0 },
+      { top: '64%', dur: 28, delay: -10, scale: 2, back: true, c: 1 },
+      { top: '70%', dur: 19, delay: -6, scale: 3, back: false, c: 2 },
+      { top: '55%', dur: 32, delay: -16, scale: 2, back: true, c: 3 },
+      { top: '74%', dur: 25, delay: -4, scale: 2, back: false, c: 4 }
+    ];
+    spots.forEach(sp => {
+      const wrap = document.createElement('span');
+      wrap.className = 'swim' + (sp.back ? ' back' : '');
+      wrap.style.top = sp.top;
+      wrap.style.animationDuration = sp.dur + 's';
+      wrap.style.animationDelay = sp.delay + 's';
+      wrap.style.position = 'absolute';
+      wrap.style.left = '0';
+      const cv = document.createElement('canvas');
+      cv.className = 'bob';
+      drawGrid(cv, FLOCK, FLOCK_COLORS[sp.c], sp.scale);
+      wrap.append(cv);
+      host.append(wrap);
+    });
+  }
+
+  function init() { load(); buildBar(); buildFlock(); setInterval(() => { if (bar) refreshBar(); }, 60000); }
   window.Duck = { init, session, answer, open: openPanel, close: closePanel, refresh: refreshBar, _state: () => S, _reset: () => { S = fresh(); save(); refreshBar(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
