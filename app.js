@@ -179,9 +179,28 @@ function startMode(sh, mode) {
   const title = MODES.find(m => m[0] === mode)[2];
   if (mode === 'flash') return go(() => renderFlash(sh), title);
   if (mode === 'match' && (sh.facts || []).length < 2) return toast('Matching needs at least 2 facts');
+  if (mode === 'mixed') return go(() => renderMixedPick(sh), title);
   const qs = window.Gen.build(sh, mode, 10);
   if (!qs.length) return toast('Not enough facts for this yet');
-  go(() => runQuiz(sh, qs, mode), title);
+  go(() => runQuiz(sh, qs, mode, 10), title);
+}
+function mixedCount(sh, all) {
+  const facts = (sh.facts || []).filter(f => f.term && f.def);
+  return all ? facts.length + 1 : 10;
+}
+function renderMixedPick(sh) {
+  const total = (sh.facts || []).filter(f => f.term && f.def).length;
+  main.innerHTML = '<h2>Mixed quiz</h2><p class="mut">How many questions?</p>' +
+    '<button class="btn" id="b-ten">10 questions</button>' +
+    '<button class="btn sec" id="b-allq">All questions</button>';
+  const start = all => {
+    const count = mixedCount(sh, all);
+    const qs = window.Gen.build(sh, 'mixed', count);
+    if (!qs.length) return toast('Not enough facts for this yet');
+    go(() => runQuiz(sh, qs, 'mixed', count), 'Mixed quiz');
+  };
+  $('#b-ten').onclick = () => start(false);
+  $('#b-allq').onclick = () => start(true);
 }
 
 // ---------- flashcards ----------
@@ -264,7 +283,8 @@ function flipSound() {
 }
 
 // ---------- quiz runner (multiple choice / true or false / fill in the blank / matching / mixed) ----------
-function runQuiz(sh, qs, mode) {
+function runQuiz(sh, qs, mode, count) {
+  count = count || 10;
   let i = 0, right = 0; const missed = [];
   const next = () => { i++; i < qs.length ? draw() : done(); };
   const head = () => '<div class="prog"><div style="width:' + (i / qs.length * 100) + '%"></div></div><p class="mut">Question ' + (i + 1) + ' of ' + qs.length + '</p>';
@@ -330,8 +350,9 @@ function runQuiz(sh, qs, mode) {
     const pct = Math.round(right / qs.length * 100);
     main.innerHTML = '<div class="score">' + right + ' / ' + qs.length + '</div><p style="text-align:center" class="mut">' + (pct >= 90 ? 'Awesome job!' : pct >= 70 ? 'Nice work!' : 'Keep practicing. You got this!') + '</p>' +
       (missed.length ? '<h3>Review these</h3>' + missed.map(q => '<div class="card"><b>' + esc(q.type === 'tf' ? q.term : q.type === 'match' ? 'Matching round' : q.q) + '</b><p class="mut">' + esc(q.type === 'tf' ? q.correct : q.type === 'match' ? q.pairs.map(p => p.term + ' = ' + p.def).join(' · ') : q.answer) + '</p></div>').join('') : '') +
-      '<button class="btn" id="b-again">Try again</button><button class="btn sec" id="b-sheet">Back to sheet</button>';
-    $('#b-again').onclick = () => { qs = window.Gen.build(sh, mode, 10); i = 0; right = 0; missed.length = 0; draw(); };
+      '<button class="btn" id="b-again">Try again</button><button class="btn sec" id="b-other">Another set</button><button class="btn sec" id="b-sheet">Back to sheet</button>';
+    $('#b-again').onclick = () => { i = 0; right = 0; missed.length = 0; draw(); };
+    $('#b-other').onclick = () => { qs = window.Gen.build(sh, mode, count); i = 0; right = 0; missed.length = 0; draw(); };
     $('#b-sheet').onclick = back;
   }
   draw();
