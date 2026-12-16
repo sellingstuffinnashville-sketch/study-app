@@ -384,9 +384,8 @@ function stopKaraoke() {
   karaoke = null;
 }
 const KARAOKE_SONGS = [
-  { id: 'two-great-houses', title: 'Two Great Houses', note: 'History Chapter 7 Study Guide', audio: 'songs/two-great-houses.mp3', lyrics: 'songs/two-great-houses.json', duration: 169 },
-  { id: 'two-houses-one-voice', title: 'Two Houses, One Voice', note: 'History Chapter 7 Study Guide · K-pop version', audio: 'songs/two-houses-one-voice.mp3', lyrics: 'songs/two-houses-one-voice.json', duration: 200 },
-  { id: 'our-constitution', title: 'Our Constitution', note: 'History Chapter 7 Study Guide', audio: 'songs/our-constitution.mp3', lyrics: 'songs/our-constitution.json', duration: 126 }
+  { id: 'constitutions-song', title: "The Constitution's Song", note: 'History Chapter 7 Study Guide · Pirate shanty', audio: 'songs/constitutions-song.mp3', lyrics: 'songs/constitutions-song.json', duration: 104 },
+  { id: 'two-houses-one-voice', title: 'Two Houses, One Voice', note: 'History Chapter 7 Study Guide · K-pop version', audio: 'songs/two-houses-one-voice.mp3', lyrics: 'songs/two-houses-one-voice.json', duration: 200 }
 ];
 function renderKaraokeList() {
   stopKaraoke();
