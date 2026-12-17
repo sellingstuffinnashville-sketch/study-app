@@ -2,7 +2,7 @@
 // user, turned into facts and studied six ways. Data lives in IndexedDB on the phone; Sheets are added from chat.
 'use strict';
 // App version shown under the title on the home screen. Small fixes bump the second number and big changes bump the first.
-const APP_VERSION = '1.1';
+const APP_VERSION = '1.2';
 const $ = s => document.querySelector(s);
 const main = $('#main');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -211,7 +211,7 @@ function renderSheet(sh) {
     masteryPanel(sh) +
     (n ? '<div class="modes">' + MODES.map(m => '<button class="mode gifbtn" data-m="' + m[0] + '" aria-label="' + esc(m[2]) + '"><img alt="' + esc(m[2]) + '" src="buttons/' + m[4] + '"></button>').join('') + '</div>'
       : '<div class="card">This sheet has no facts yet. Add some to study it.</div>') +
-    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open gifbtn" id="b-karaoke" aria-label="Study karaoke"><img alt="Study karaoke" src="buttons/study_karaoke.gif?v=42"></button>' : '');
+    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open gifbtn" id="b-karaoke" aria-label="Study karaoke"><img alt="Study karaoke" src="buttons/study_karaoke.gif?v=43"></button>' : '');
   main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => startMode(sh, b.dataset.m));
   const mr = $('#b-mreset');
   if (mr) mr.onclick = () => { if (!confirm('Reset mastery for this sheet? Every question goes back to Unknown.')) return; window.Mastery.reset(sh.id); toast('Mastery reset'); renderSheet(sh); };
@@ -283,8 +283,9 @@ function renderFlash(sh, count) {
       '<div class="row"><button class="btn flash-reshuffle" id="b-no">Reshuffle</button><button class="btn ok" id="b-yes">Got it</button></div>';
     $('#b-reset').onclick = resetDeck;
     $('#fc').onclick = () => { $('#fc').classList.toggle('flip'); flipSound(); };
-    $('#b-yes').onclick = () => { mark(c, true); deck.shift(); draw(); };
+    $('#b-yes').onclick = () => { sound(true); mark(c, true); deck.shift(); draw(); };
     $('#b-no').onclick = () => {
+      sound(false);
       mark(c, false);
       const card = deck.shift();
       if (!deck.length) deck.push(card);
@@ -300,91 +301,37 @@ function renderFlash(sh, count) {
 
 // ---------- answer sounds ----------
 let actx;
-let lastGoodSound = -1, lastBadSound = -1;
-function pickSound(count, last) {
-  let n = Math.floor(Math.random() * count);
-  if (count > 1 && n === last) n = (n + 1) % count;
-  return n;
+// Right: a short happy chime. Wrong: a soft low bonk. No voices. Files are in sounds/.
+const ANSWER_SOUNDS = { right: 'sounds/correct.mp3?v=43', wrong: 'sounds/wrong.mp3?v=43' };
+const answerAudio = {};
+let audioUnlocked = false;
+function getAnswerAudio(k) {
+  if (!answerAudio[k]) { const el = new Audio(ANSWER_SOUNDS[k]); el.preload = 'auto'; answerAudio[k] = el; }
+  return answerAudio[k];
 }
-function tone(freq, start, dur, type, gain) {
-  const o = actx.createOscillator();
-  const g = actx.createGain();
-  o.type = type || 'triangle';
-  o.frequency.setValueAtTime(freq, start);
-  g.gain.setValueAtTime(0.0001, start);
-  g.gain.exponentialRampToValueAtTime(gain || 0.14, start + 0.02);
-  g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-  o.connect(g); g.connect(actx.destination);
-  o.start(start); o.stop(start + dur + 0.02);
+// iPhone Safari only allows sound after a tap. Prime both clips on the first touch so later plays work.
+function unlockAnswerAudio() {
+  if (audioUnlocked) return;
+  audioUnlocked = true;
+  ['right', 'wrong'].forEach(k => {
+    try {
+      const el = getAnswerAudio(k);
+      el.muted = true;
+      const pr = el.play();
+      if (pr && pr.then) pr.then(() => { el.pause(); el.currentTime = 0; el.muted = false; }).catch(() => { el.muted = false; });
+      else { el.pause(); el.muted = false; }
+    } catch (e) {}
+  });
+  try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { actx = actx || new AC(); if (actx.state === 'suspended') actx.resume(); } } catch (e) {}
 }
-function speakCue(text, pitch, rate) {
-  try {
-    if (!window.speechSynthesis) return false;
-    const u = new SpeechSynthesisUtterance(text);
-    u.pitch = pitch || 1.2;
-    u.rate = rate || 1.05;
-    u.volume = 1;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
-    return true;
-  } catch (e) { return false; }
-}
-function cashRegister(now) {
-  tone(1318, now, 0.12, 'square', 0.08);
-  tone(1760, now + 0.08, 0.16, 'square', 0.07);
-  const len = Math.floor(actx.sampleRate * 0.18);
-  const buf = actx.createBuffer(1, len, actx.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
-  const src = actx.createBufferSource();
-  const g = actx.createGain();
-  const f = actx.createBiquadFilter();
-  f.type = 'highpass'; f.frequency.value = 1800;
-  src.buffer = buf;
-  g.gain.setValueAtTime(0.12, now + 0.12);
-  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
-  src.connect(f); f.connect(g); g.connect(actx.destination);
-  src.start(now + 0.12);
-}
+['touchend', 'pointerdown', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlockAnswerAudio, { capture: true, passive: true }));
 function sound(ok) {
   try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    actx = actx || new AC();
-    if (actx.state === 'suspended') actx.resume();
-    const now = actx.currentTime;
-    if (ok) {
-      const n = pickSound(5, lastGoodSound);
-      lastGoodSound = n;
-      if (n === 0) [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, now + i * 0.09, 0.18, 'triangle', 0.16));
-      else if (n === 1) cashRegister(now);
-      else if (n === 2) { if (!speakCue('Yay!', 1.6, 1.05)) [659, 784, 988, 1319].forEach((f, i) => tone(f, now + i * 0.07, 0.16, 'sine', 0.15)); }
-      else if (n === 3) { if (!speakCue('Woohoo!', 1.4, 0.95)) { tone(392, now, 0.22, 'triangle', 0.14); tone(523, now + 0.16, 0.28, 'triangle', 0.15); tone(784, now + 0.34, 0.32, 'triangle', 0.14); } }
-      else [784, 988, 1175, 1568].forEach((f, i) => tone(f, now + i * 0.06, 0.14, 'sine', 0.13));
-    } else {
-      const n = pickSound(4, lastBadSound);
-      lastBadSound = n;
-      if (n === 0) {
-        tone(140, now, 0.28, 'sawtooth', 0.28);
-        tone(132, now, 0.28, 'square', 0.22);
-        tone(98, now + 0.26, 0.42, 'sawtooth', 0.3);
-        tone(90, now + 0.26, 0.42, 'square', 0.22);
-      } else if (n === 1) {
-        tone(110, now, 0.55, 'sawtooth', 0.26);
-        tone(104, now + 0.02, 0.55, 'square', 0.2);
-        tone(82, now + 0.42, 0.7, 'sawtooth', 0.28);
-      } else if (n === 2) {
-        [220, 185, 147, 110].forEach((f, i) => {
-          tone(f, now + i * 0.2, 0.28, 'sawtooth', 0.26);
-          tone(f * 0.94, now + i * 0.2, 0.28, 'square', 0.16);
-        });
-      } else {
-        speakCue('Wrong!', 0.35, 0.75);
-        tone(160, now, 0.2, 'square', 0.24);
-        tone(150, now, 0.2, 'sawtooth', 0.2);
-        tone(80, now + 0.22, 0.55, 'sawtooth', 0.3);
-      }
-    }
+    const el = getAnswerAudio(ok ? 'right' : 'wrong');
+    el.muted = false;
+    try { el.currentTime = 0; } catch (e) {}
+    const pr = el.play();
+    if (pr && pr.catch) pr.catch(() => {});
   } catch (e) {}
 }
 
