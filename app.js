@@ -211,7 +211,7 @@ function renderSheet(sh) {
     masteryPanel(sh) +
     (n ? '<div class="modes">' + MODES.map(m => '<button class="mode gifbtn" data-m="' + m[0] + '" aria-label="' + esc(m[2]) + '"><img alt="' + esc(m[2]) + '" src="buttons/' + m[4] + '"></button>').join('') + '</div>'
       : '<div class="card">This sheet has no facts yet. Add some to study it.</div>') +
-    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open gifbtn" id="b-karaoke" aria-label="Study karaoke"><img alt="Study karaoke" src="buttons/study_karaoke.gif?v=48"></button>' : '');
+    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open gifbtn" id="b-karaoke" aria-label="Study karaoke"><img alt="Study karaoke" src="buttons/study_karaoke.gif?v=49"></button>' : '');
   main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => startMode(sh, b.dataset.m));
   const mr = $('#b-mreset');
   if (mr) mr.onclick = () => { if (!confirm('Reset mastery for this sheet? Every question goes back to Unknown.')) return; window.Mastery.reset(sh.id); toast('Mastery reset'); renderSheet(sh); };
@@ -302,10 +302,8 @@ function renderFlash(sh, count) {
 // ---------- answer sounds ----------
 let actx;
 // Right: a short happy chime. Wrong: a soft low bonk. No voices. Files are in sounds/.
-// Wrong answers randomly play one of two error sounds.
-const ANSWER_SOUNDS = { right: 'sounds/correct.mp3?v=48', wrong: 'sounds/wrong.mp3?v=48', wrong2: 'sounds/wrong2.mp3?v=48' };
-const WRONG_SOUNDS = ['wrong', 'wrong2'];
-let lastWrong = '';
+// Wrong answers play Brian's error sound.
+const ANSWER_SOUNDS = { right: 'sounds/correct.mp3?v=49', wrong: 'sounds/wrong2.mp3?v=49' };
 const answerAudio = {};
 let audioUnlocked = false;
 function getAnswerAudio(k) {
@@ -331,7 +329,7 @@ function unlockAnswerAudio() {
 function sound(ok) {
   try {
     let key = 'right';
-    if (!ok) { key = WRONG_SOUNDS[Math.floor(Math.random() * WRONG_SOUNDS.length)]; if (WRONG_SOUNDS.length > 1 && key === lastWrong && Math.random() < 0.5) key = WRONG_SOUNDS.find(k => k !== key); lastWrong = key; }
+    if (!ok) key = 'wrong';
     const el = getAnswerAudio(key);
     el.muted = false;
     try { el.currentTime = 0; } catch (e) {}
@@ -496,7 +494,7 @@ function renderKaraokeList() {
   stopKaraoke();
   const songs = songsForSheet();
   main.innerHTML = '<h2>Study karaoke</h2><p class="mut">Pick a song.</p>' +
-    songs.map(s => '<button class="sheet song-pick" data-song="' + s.id + '"><div class="ph duck-ph"><img alt="" src="icons/karaoke-duck.png?v=48"></div><div><b>' + esc(s.title) + '</b><span>' + esc(s.note) + '</span></div></button>').join('');
+    songs.map(s => '<button class="sheet song-pick" data-song="' + s.id + '"><div class="ph duck-ph"><img alt="" src="icons/karaoke-duck.png?v=49"></div><div><b>' + esc(s.title) + '</b><span>' + esc(s.note) + '</span></div></button>').join('');
   main.querySelectorAll('[data-song]').forEach(b => b.onclick = () => {
     const song = KARAOKE_SONGS.find(s => s.id === b.dataset.song);
     go(() => renderKaraoke(song), song.title);
