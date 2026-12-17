@@ -83,14 +83,14 @@
     { item: 'redscarf', sheet: 'literature-unit-4-study-guide', sheetName: 'Literature Unit 4' }
   ];
   const accImg = {};
-  ITEMS.forEach(it => { const im = new Image(); im.onload = () => { refreshBar(); if (panel) render(); }; im.src = 'acc/' + it.id + '.png?v=43'; accImg[it.id] = im; });
+  ITEMS.forEach(it => { const im = new Image(); im.onload = () => { refreshBar(); if (panel) render(); }; im.src = 'acc/' + it.id + '.png?v=44'; accImg[it.id] = im; });
   const TREATS = [
     { id: 'bread', name: 'Bread', price: 10, xp: 15, boost: 0, info: '+15 XP' },
     { id: 'corn', name: 'Corn', price: 20, xp: 5, boost: 10, info: '2x XP for 10 min' },
     { id: 'berries', name: 'Berries', price: 25, xp: 40, boost: 0, info: '+40 XP' },
     { id: 'worm', name: 'Golden worm', price: 60, xp: 50, boost: 30, info: '+50 XP and 2x XP for 30 min' }
   ];
-  const treatImg = (t, cls) => { const im = new Image(); im.className = 'px treat-img' + (cls ? ' ' + cls : ''); im.alt = ''; im.src = 'acc/treat-' + t.id + '.png?v=43'; return im; };
+  const treatImg = (t, cls) => { const im = new Image(); im.className = 'px treat-img' + (cls ? ' ' + cls : ''); im.alt = ''; im.src = 'acc/treat-' + t.id + '.png?v=44'; return im; };
   const COLORS = ['#2a2530', '#f4f6fb', '#ffd23f', '#9a7b5c', '#1f8a4c', '#3a7bff', '#7a4de0', '#ff6fb5', '#d8383c', '#ff7a1a', '#58e0ff', '#e0a010'];
   const PARTS = [['B', 'Body'], ['H', 'Head'], ['F', 'Face'], ['W', 'Wing'], ['Y', 'Bill']];
   const SIZES = [['s', 'Small', 1], ['m', 'Medium', 2], ['l', 'Large', 3]];
@@ -170,8 +170,8 @@
   }
   art.onload = () => { artLoaded = true; bothReady(); };
   mask.onload = () => { maskLoaded = true; bothReady(); };
-  art.src = 'duck-muscovy.png?v=43';
-  mask.src = 'duck-mask.png?v=43';
+  art.src = 'duck-muscovy.png?v=44';
+  mask.src = 'duck-mask.png?v=44';
   function hexRgb(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
   const BLEND = 7; // head and body colors fade into each other over this many pixels
   function tintedArt(id, d) {

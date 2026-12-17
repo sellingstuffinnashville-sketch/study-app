@@ -211,7 +211,7 @@ function renderSheet(sh) {
     masteryPanel(sh) +
     (n ? '<div class="modes">' + MODES.map(m => '<button class="mode gifbtn" data-m="' + m[0] + '" aria-label="' + esc(m[2]) + '"><img alt="' + esc(m[2]) + '" src="buttons/' + m[4] + '"></button>').join('') + '</div>'
       : '<div class="card">This sheet has no facts yet. Add some to study it.</div>') +
-    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open gifbtn" id="b-karaoke" aria-label="Study karaoke"><img alt="Study karaoke" src="buttons/study_karaoke.gif?v=43"></button>' : '');
+    (KARAOKE_SONGS.some(song => song.sheet === sh.id) ? '<button class="btn karaoke-open gifbtn" id="b-karaoke" aria-label="Study karaoke"><img alt="Study karaoke" src="buttons/study_karaoke.gif?v=44"></button>' : '');
   main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => startMode(sh, b.dataset.m));
   const mr = $('#b-mreset');
   if (mr) mr.onclick = () => { if (!confirm('Reset mastery for this sheet? Every question goes back to Unknown.')) return; window.Mastery.reset(sh.id); toast('Mastery reset'); renderSheet(sh); };
@@ -302,7 +302,7 @@ function renderFlash(sh, count) {
 // ---------- answer sounds ----------
 let actx;
 // Right: a short happy chime. Wrong: a soft low bonk. No voices. Files are in sounds/.
-const ANSWER_SOUNDS = { right: 'sounds/correct.mp3?v=43', wrong: 'sounds/wrong.mp3?v=43' };
+const ANSWER_SOUNDS = { right: 'sounds/correct.mp3?v=44', wrong: 'sounds/wrong.mp3?v=44' };
 const answerAudio = {};
 let audioUnlocked = false;
 function getAnswerAudio(k) {
